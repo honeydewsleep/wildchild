@@ -3,7 +3,7 @@ which = "stage_fingers";   // stl name, or "assembly"
 asm   = "stage_fingers";
 LF = 57;
 function slen(n) = n == "stage_fingers" ? 124 : n == "stage_grid" ? 162 :
-                   n == "stage_grid_fine" ? 162 : n == "stage_baffle" ? 172 : 118;
+                   n == "stage_grid_fine" ? 162 : n == "stage_baffle" ? 172 : 142;
 module halfcut() difference() {
     children();
     translate([-300, -300, -10]) cube([600, 300, 700]);
@@ -13,5 +13,6 @@ if (which == "assembly") halfcut() {
     translate([0, 0, LF]) color("Orange")
         import(str("../stl/", asm, ".stl"), convexity = 10);
     translate([0, 0, LF + slen(asm)]) color("Silver")
-        import("../stl/base.stl", convexity = 10);
+        { import("../stl/base.stl", convexity = 10);
+          color("DimGray") multmatrix([[0,1,0,0],[0,0,1,-15],[1,0,0,0],[0,0,0,1]]) import("../stl/pistol_grip.stl", convexity = 10); }
 } else halfcut() color("Orange") import(str("../stl/", which, ".stl"), convexity = 10);

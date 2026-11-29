@@ -13,16 +13,17 @@ Modular stack, every joint is the same screw thread (same 45° profile and
 |---|---|
 | `stl/cuff_test.stl` | Hose cuff only. Print first to check the hose fit. |
 | `stl/funnel.stl` | Bell mouth. Prints mouth-down. |
-| `stl/base.stl` | 45° pistol grip, reducer, 4" hose cuff. |
+| `stl/base.stl` | Grip rail, reducer, 4" hose cuff. |
+| `stl/pistol_grip.stl` | Pistol grip. Prints lying on its side. Slides onto the base rail from the hose end, locked by one M4x25 bolt + nut. |
 | `stl/stage_fingers.stl` | A: two crosses of full-span spokes meeting on the axis + short wall fingers. Largest straight-through hole Ø16. |
 | `stl/stage_grid.stl` | B: two layers of wall-to-wall tent bars, 26 mm pitch. Largest hole Ø21. |
 | `stl/stage_grid_fine.stl` | B-fine: same, 18 mm pitch. Largest hole Ø13. |
 | `stl/stage_baffle.stl` | C: three 45° comb-edged shelves in a spiral, teeth cross the axis. |
-| `stl/stage_cyclone.stl` | D: tangential air slots + short wall teeth. |
+| `stl/stage_cyclone.stl` | D: tangential air slots, then six full-span spokes + six wall fingers. |
 
 No stage has an open centre: 0.9 denier fiber under this suction slides
 straight through any central gap (user's shop experience), so every main
-bar spans the bore. Stage D alone does not meter; use it after A or B.
+bar spans the bore.
 
 All parts print as exported (upstream end on the bed), no supports.
 Everything is parametric in `scad/fiber_opener.scad` (`hose_id`, finger
