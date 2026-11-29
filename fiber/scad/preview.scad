@@ -2,8 +2,8 @@
 which = "stage_fingers";   // stl name, or "assembly"
 asm   = "stage_fingers";
 LF = 57;
-function slen(n) = n == "stage_fingers" ? 116 : n == "stage_grid" ? 150 :
-                   n == "stage_baffle" ? 162 : 118;
+function slen(n) = n == "stage_fingers" ? 124 : n == "stage_grid" ? 162 :
+                   n == "stage_grid_fine" ? 162 : n == "stage_baffle" ? 172 : 118;
 module halfcut() difference() {
     children();
     translate([-300, -300, -10]) cube([600, 300, 700]);

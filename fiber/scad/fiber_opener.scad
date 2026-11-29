@@ -12,7 +12,8 @@
 // every finger/shelf is swept downstream (fiber slides off, no stapling).
 //
 //   part = "funnel" | "base" | "cuff_test"
-//        | "stage_fingers" | "stage_grid" | "stage_baffle" | "stage_cyclone"
+//        | "stage_fingers" | "stage_grid" | "stage_grid_fine"
+//        | "stage_baffle" | "stage_cyclone"
 //        | "assembly"   (preview only)
 //   cut  = true  -> half-section (preview only)
 // =====================================================================
@@ -106,7 +107,7 @@ module fin(ang, z0, rt, root = 18, rb = 3, rtip = 2.2)
 
 // swept straight finger for the grid: starts on the wall at (x, side*yw),
 // runs toward the centreline, free tip `gap/2` short of it
-module bar(x, side, z0, gap = 10, root = 18, rb = 3, rtip = 2.2) {
+module bar(x, side, z0, gap = 0, root = 18, rb = 3, rtip = 3) {
     yw = sqrt(pow(R + 1.5, 2) - x * x);
     hull() {
         translate([x, side * yw, z0 + rb]) sphere(rb, $fn = 16);
@@ -116,34 +117,37 @@ module bar(x, side, z0, gap = 10, root = 18, rb = 3, rtip = 2.2) {
 }
 
 // =====================================================================
-// STAGE A - swept picker fingers (3 staggered rows, long/mid/short)
+// STAGE A - swept spokes. NO open centre: each row is four spokes that
+// rise 45 deg from the wall and join at a peak on the axis; the second
+// row is clocked 45 deg, and short wall fingers split the outer cells.
+// Seen from the mouth every opening is ~20 mm.
 // =====================================================================
-LA = 116;
+LA = 124;
 module stage_fingers() {
     stage_shell(LA);
     clip(LA) {
         for (i = [0:3]) {
-            fin(i * 90,        14, 14);        // row 1 long
-            fin(i * 90 + 45,   14, 40);        // row 1 short
-            fin(i * 90 + 45,   42, 14);        // row 2 long (clocked 45)
-            fin(i * 90,        42, 40);        // row 2 short
+            fin(i * 90,      12, 0, rtip = 3.5);    // row 1 cross
+            fin(i * 90 + 45, 44, 0, rtip = 3.5);    // row 2 cross (clocked 45)
         }
-        for (i = [0:7]) fin(i * 45 + 22.5, 70, 28);   // row 3 mid
+        for (i = [0:7]) fin(i * 45 + 22.5, 12, 36); // short wall fingers
     }
 }
 
 // =====================================================================
-// STAGE B - open grid: two layers of facing swept bars at 90 deg.
-// Looks like a ~26 mm grid from the mouth, but no bar is closed at
-// both ends, so nothing can drape over a crossing and stay there.
+// STAGE B - full-span grid: two layers of tent-shaped bars at 90 deg.
+// Each bar runs wall to wall (two 45 deg legs meeting at a peak), so
+// there is no open centre. The layers are at different heights, so no
+// bar crosses another.
 // =====================================================================
-LB = 150;
-grid_x = [-39, -13, 13, 39];
-module stage_grid() {
+LB = 162;
+grid_x      = [-39, -13, 13, 39];             // 26 mm pitch
+grid_x_fine = [-45, -27, -9, 9, 27, 45];      // 18 mm pitch
+module stage_grid(xs = grid_x) {
     stage_shell(LB);
     clip(LB) {
-        for (x = grid_x, s = [-1, 1]) bar(x, s, 12);
-        rotate([0, 0, 90]) for (x = grid_x, s = [-1, 1]) bar(x, s, 80);
+        for (x = xs, s = [-1, 1]) bar(x, s, 12);
+        rotate([0, 0, 90]) for (x = xs, s = [-1, 1]) bar(x, s, 86);
     }
 }
 
@@ -151,9 +155,9 @@ module stage_grid() {
 // STAGE C - spiral baffle: three 45 deg shelves, 120 deg apart, each
 // ending in comb teeth. Fiber must corkscrew around them.
 // =====================================================================
-LC = 162;
-shelf_xe    = -20;     // shelf edge (covers ~31% of the bore each)
-shelf_tooth = 16;
+LC = 172;
+shelf_xe    = -14;     // shelf edge
+shelf_tooth = 18;      // teeth reach 4 mm PAST the axis: no open centre
 module shelf2d() {
     translate([-80, -80]) square([80 + shelf_xe, 160]);
     for (y = [-56:16:56]) hull() {
@@ -270,11 +274,12 @@ module cuff_test() { cuff(0); }
 module stage(name) {
     if (name == "stage_fingers") stage_fingers();
     if (name == "stage_grid")    stage_grid();
+    if (name == "stage_grid_fine") stage_grid(grid_x_fine);
     if (name == "stage_baffle")  stage_baffle();
     if (name == "stage_cyclone") stage_cyclone();
 }
 function stage_len(name) =
-    name == "stage_fingers" ? LA : name == "stage_grid" ? LB :
+    name == "stage_fingers" ? LA : (name == "stage_grid" || name == "stage_grid_fine") ? LB :
     name == "stage_baffle" ? LC : LD;
 
 module show() {
