@@ -11,7 +11,7 @@
 // features rise toward +z at >=45 deg, so nothing needs supports and
 // every finger/shelf is swept downstream (fiber slides off, no stapling).
 //
-//   part = "funnel" | "base" | "pistol_grip" | "cuff_test" | "fit_grip"
+//   part = "funnel" | "base" | "top_handle" | "cuff_test" | "fit_grip"
 //        | "stage_fingers" | "stage_grid" | "stage_grid_fine"
 //        | "stage_baffle" | "stage_cyclone"
 //        | "assembly"   (preview only)
@@ -39,7 +39,7 @@ Ro   = R + WALL;
 //      base thread (45 deg flanks, depth 1.6, pitch 5, clr 0.30) -------
 thr_depth = 1.6;
 thr_pitch = 5;
-thr_len   = 12;
+thr_len   = 18;
 thr_clr   = 0.30;
 thr_steps = 144;
 Rc        = Ro + thr_clr + thr_depth + 3.1;   // socket collar outer r
@@ -226,9 +226,9 @@ module funnel() {
 }
 
 // =====================================================================
-// BASE - grip rail + reducer + hose cuff
+// BASE - handle rail + reducer + hose cuff
 // =====================================================================
-HS = 55;  cone_h = 30;
+HS = 120;  cone_h = 30;
 cuff_r0 = hose_id / 2 - 0.2;               // at the shoulder
 cuff_r1 = cuff_r0 - cuff_taper / 2;        // at the tip
 cuff_bore = cuff_r1 - cuff_wall;
@@ -243,84 +243,82 @@ module cuff(z) {
         translate([0, 0, -1]) cylinder(h = cuff_len + 2, r = cuff_bore);
     }
 }
-// ---- pistol grip: separate part, slides onto a dovetail rail --------
-// Rail (on the base, +X side): neck 10 wide at the wall, head 18 wide,
+// ---- top handle: separate part on a dovetail rail, two M5 cross bolts --
+// Rail (on the base, +X side): neck 12 wide at the wall, head 20 wide,
 // 4 tall, 45 deg flanks; prints as a plain vertical extrusion.
-rail_z0 = 27;  rail_z1 = 54;  rail_h = 4;  rail_neck = 5;  rail_head = 9;
-rail_clr = 0.30;
-grip_T   = 30;                 // grip thickness
-grip_z0  = 12.5;               // front (mouth side) of the saddle, clears the stage collar
-bolt_z   = 22.77;  bolt_x = Ro + 2.6;   // M4 cross bolt, sits against the rail's lead-in ramp
+Rb       = Ro + 2;             // base wall is 5 mm thick where the handle mounts
+zb       = thr_len + 1;        // end of the plain thread shoulder
+grip_z0  = zb + 2.5;           // front (mouth side) of the saddle, clears the stage collar
+rail_z0  = grip_z0 + 13.5;  rail_z1 = rail_z0 + 70;
+rail_h = 4;  rail_neck = 6;  rail_head = 10;  rail_clr = 0.30;
+grip_T   = 36;                 // handle thickness
+bolt_x   = Rb + 3;
+bolt_zf  = rail_z0 - 4.54;     // front bolt, tangent to the rail's lead-in ramp
+bolt_zr  = rail_z1 + 2.6;      // rear bolt, against the rail's square end
+sad_z1   = rail_z1 + 11;       // rear end of the saddle
 
-module rail_prof(clr = 0)      // 2D, coords [y, x]
-    polygon([[-rail_neck - clr, Ro - 2], [rail_neck + clr, Ro - 2],
-             [rail_neck + clr, Ro],
-             [rail_head + clr + (clr > 0 ? clr : 0), Ro + rail_h + clr],
-             [-rail_head - clr - (clr > 0 ? clr : 0), Ro + rail_h + clr],
-             [-rail_neck - clr, Ro]]);
+module rail_prof()             // 2D, coords [y, x]
+    polygon([[-rail_neck, Rb - 2], [rail_neck, Rb - 2], [rail_neck, Rb],
+             [rail_head, Rb + rail_h], [-rail_head, Rb + rail_h], [-rail_neck, Rb]]);
 module rail() {
-    // [y,x] profile -> base coords, extruded along z
     module ext(h) rotate([0, 0, 90]) mirror([1, 0, 0]) linear_extrude(height = h) rail_prof();
     translate([0, 0, rail_z0]) ext(rail_z1 - rail_z0);
     hull() {                   // 45 deg lead-in so the rail start needs no support
         translate([0, 0, rail_z0]) ext(0.01);
-        translate([Ro - 2, -rail_neck, rail_z0 - rail_h]) cube([2, 2 * rail_neck, 0.01]);
+        translate([Rb - 2, -rail_neck, rail_z0 - rail_h]) cube([2, 2 * rail_neck, 0.01]);
     }
 }
 
-// Grip is modelled in its PRINT orientation, lying on its side:
+// Handle is modelled in its PRINT orientation, lying on its side:
 //   X = along the tube axis (base z), Y = radial (base x), Z = thickness.
-gd = [sin(15), cos(15)];       // grip axis, raked 15 deg back toward the hose
-gn = [-cos(15), sin(15)];      // toward the fingers (mouth side)
-gp0 = [36, Ro + 12];
-function gpt(s, f = 0) = [gp0[0] + s * gd[0] + f * gn[0], gp0[1] + s * gd[1] + f * gn[1]];
-module grip2d() difference() {
-    union() {
-        hull() {
-            translate([grip_z0, Ro - 4]) square([62 - grip_z0, 14]);
-            translate(gpt(8)) circle(r = 19, $fn = 64);
-        }
-        hull() { translate(gpt(8)) circle(r = 19, $fn = 64); translate(gpt(88)) circle(r = 17, $fn = 64); }
-        hull() { translate(gpt(88)) circle(r = 17, $fn = 64); translate(gpt(106)) circle(r = 20, $fn = 64); }
-    }
-    for (s = [34, 58, 82]) translate(gpt(s, 17.5 + 14 - 3)) circle(r = 14, $fn = 64);  // finger grooves
+sad_top = Rb + 14;             // top of the saddle block
+bar_v   = sad_top + 42 + 15;   // grip bar centreline: 42 mm finger clearance
+bar_u1  = 200;                 // rear end of the grip bar (overhangs the hose)
+module stroke(a, b, r) hull() { translate(a) circle(r = r, $fn = 64); translate(b) circle(r = r, $fn = 64); }
+module handle2d() {
+    translate([grip_z0, Rb - 4]) square([sad_z1 - grip_z0, sad_top - Rb + 4]);
+    stroke([grip_z0 + 13, sad_top - 6], [grip_z0 + 16.5, bar_v], 12);   // front leg
+    stroke([grip_z0 + 16.5, bar_v], [bar_u1, bar_v], 15);              // grip bar
+    stroke([bar_u1, bar_v], [sad_z1 - 10, sad_top - 4], 11);           // rear strut
 }
-module grip_blank(c = 3, st = 0.5) {
+module handle_blank(c = 4, st = 0.5) {
     n = round(c / st);
     for (i = [0:n - 1]) {
-        translate([0, 0, i * st]) linear_extrude(height = st + EPS) offset(delta = -(c - i * st)) grip2d();
-        translate([0, 0, grip_T - (i + 1) * st - EPS]) linear_extrude(height = st + EPS) offset(delta = -(c - i * st)) grip2d();
+        translate([0, 0, i * st]) linear_extrude(height = st + EPS) offset(delta = -(c - i * st)) handle2d();
+        translate([0, 0, grip_T - (i + 1) * st - EPS]) linear_extrude(height = st + EPS) offset(delta = -(c - i * st)) handle2d();
     }
-    translate([0, 0, c]) linear_extrude(height = grip_T - 2 * c) grip2d();
-}
-module pistol_grip() difference() {
-    grip_blank();
-    translate([0, 0, grip_T / 2]) {
-        translate([-50, 0, 0]) rotate([0, 90, 0]) cylinder(r = Ro + rail_clr, h = 300);      // saddle
-        translate([grip_z0 - 1, 0, 0]) rotate([90, 0, 90])                                   // blind slot
-            linear_extrude(height = rail_z1 + rail_clr - grip_z0 + 1)
-                slot2d();
-    }
-    translate([bolt_z, bolt_x, -1]) cylinder(r = 2.15, h = grip_T + 2, $fn = 32);            // M4
-    translate([bolt_z, bolt_x, -EPS]) cylinder(r = 4.25, h = 3.6, $fn = 6);                  // nut trap (bed side)
-    translate([bolt_z, bolt_x, grip_T - 4.2]) cylinder(r = 4.1, h = 4.3, $fn = 32);          // head recess
+    translate([0, 0, c]) linear_extrude(height = grip_T - 2 * c) handle2d();
 }
 // slot profile in [p = radial(Y), q = thickness offset] for rotate([90,0,90]) extrude
-module slot2d() polygon([[Ro - 8, -rail_neck - rail_clr], [Ro, -rail_neck - rail_clr],
-    [Ro + rail_h + rail_clr, -rail_head - 2 * rail_clr], [Ro + rail_h + rail_clr, rail_head + 2 * rail_clr],
-    [Ro, rail_neck + rail_clr], [Ro - 8, rail_neck + rail_clr]]);
-// grip placed on the base (for the assembly preview and the fit check)
-module grip_placed() multmatrix([[0, 1, 0, 0], [0, 0, 1, -grip_T / 2], [1, 0, 0, 0], [0, 0, 0, 1]]) pistol_grip();
-// fit check: rail + a wall chunk vs the placed grip -> must render EMPTY
+module slot2d() polygon([[Rb - 8, -rail_neck - rail_clr], [Rb, -rail_neck - rail_clr],
+    [Rb + rail_h + rail_clr, -rail_head - 2 * rail_clr], [Rb + rail_h + rail_clr, rail_head + 2 * rail_clr],
+    [Rb, rail_neck + rail_clr], [Rb - 8, rail_neck + rail_clr]]);
+module top_handle() difference() {
+    handle_blank();
+    translate([0, 0, grip_T / 2]) {
+        translate([-50, 0, 0]) rotate([0, 90, 0]) cylinder(r = Rb + rail_clr, h = 400);     // saddle
+        translate([-50, 0, 0]) rotate([90, 0, 90]) linear_extrude(height = 400) slot2d();   // through slot
+    }
+    for (bz = [bolt_zf, bolt_zr]) {
+        translate([bz, bolt_x, -1]) cylinder(r = 2.7, h = grip_T + 2, $fn = 32);            // M5
+        translate([bz, bolt_x, -EPS]) cylinder(r = 4.8, h = 4.4, $fn = 6);                  // nut trap (bed side)
+        translate([bz, bolt_x, grip_T - 5.4]) cylinder(r = 4.7, h = 5.5, $fn = 32);         // head recess
+    }
+}
+// handle placed on the base (for the assembly preview and the fit check)
+module grip_placed() multmatrix([[0, 1, 0, 0], [0, 0, 1, -grip_T / 2], [1, 0, 0, 0], [0, 0, 0, 1]]) top_handle();
+// fit check: rail + a wall chunk vs the placed handle -> must render EMPTY
 module fit_grip() intersection() {
-    union() { rail(); difference() { cylinder(r = Ro, h = HS); translate([0,0,-1]) cylinder(r = R, h = HS + 2); } }
+    union() { rail(); difference() { cylinder(r = Rb, h = HS); translate([0,0,-1]) cylinder(r = R, h = HS + 2); } }
     grip_placed();
 }
 module base() {
     difference() {
         union() {
-            cylinder(h = HS, r = Ro);
-            translate([0, 0, HS]) cylinder(h = cone_h, r1 = Ro, r2 = cuff_r0);
+            cylinder(h = zb, r = Ro);
+            translate([0, 0, zb]) cylinder(h = Rb - Ro, r1 = Ro, r2 = Rb);
+            translate([0, 0, zb + Rb - Ro]) cylinder(h = HS - zb - (Rb - Ro), r = Rb);
+            translate([0, 0, HS]) cylinder(h = cone_h, r1 = Rb, r2 = cuff_r0);
             rail();
         }
         translate([0, 0, -1]) cylinder(h = HS + 1 + EPS, r = R);
@@ -347,8 +345,9 @@ module show() {
     if (part == "funnel") funnel();
     else if (part == "base") base();
     else if (part == "cuff_test") cuff_test();
-    else if (part == "pistol_grip") pistol_grip();
+    else if (part == "top_handle") top_handle();
     else if (part == "fit_grip") fit_grip();
+    else if (part == "fit_thread") intersection() { translate([0, 0, 30]) male_end(); socket(30); }   // must be EMPTY
     else if (part == "assembly") {
         color("SteelBlue") funnel();
         translate([0, 0, LF]) color("Orange") stage(asm_stage);

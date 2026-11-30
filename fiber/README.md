@@ -13,8 +13,8 @@ Modular stack, every joint is the same screw thread (same 45° profile and
 |---|---|
 | `stl/cuff_test.stl` | Hose cuff only. Print first to check the hose fit. |
 | `stl/funnel.stl` | Bell mouth. Prints mouth-down. |
-| `stl/base.stl` | Grip rail, reducer, 4" hose cuff. |
-| `stl/pistol_grip.stl` | Pistol grip. Prints lying on its side. Slides onto the base rail from the hose end, locked by one M4x25 bolt + nut. |
+| `stl/base.stl` | Handle rail (5 mm wall), reducer, 4" hose cuff. |
+| `stl/top_handle.stl` | Top carry handle (leaf-blower style). Prints lying on its side. Slides onto the base rail, locked by two M5x30 bolts + nuts. |
 | `stl/stage_fingers.stl` | A: two crosses of full-span spokes meeting on the axis + short wall fingers. Largest straight-through hole Ø16. |
 | `stl/stage_grid.stl` | B: two layers of wall-to-wall tent bars, 26 mm pitch. Largest hole Ø21. |
 | `stl/stage_grid_fine.stl` | B-fine: same, 18 mm pitch. Largest hole Ø13. |
