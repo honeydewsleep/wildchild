@@ -14,6 +14,7 @@ Modular stack, every joint is the same screw thread (same 45° profile and
 | `stl/cuff_test.stl` | Hose cuff only. Print first to check the hose fit. |
 | `stl/funnel.stl` | Bell mouth. Prints mouth-down. |
 | `stl/base.stl` | Handle rail (5 mm wall), reducer, 4" hose cuff. |
+| `stl/base_5in.stl`, `stl/cuff_test_5in.stl` | Same base and cuff test for a 5" hose (`-D hose_id=127`): cuff OD 126.6 tapering to 125.0. |
 | `stl/top_handle.stl` | Top carry handle (leaf-blower style). Prints lying on its side. Slides onto the base rail, locked by two M5x30 bolts + nuts. |
 | `stl/head.stl` | Funnel + stage in one, use INSTEAD of funnel + stage: Ø110 mouth, six bleed slots, two layers of six full-span spokes + twelve wall fingers. 152 mm tall. |
 | `stl/stage_fingers.stl` | A: two crosses of full-span spokes meeting on the axis + short wall fingers. Largest straight-through hole Ø16. |
