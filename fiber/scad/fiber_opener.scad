@@ -14,6 +14,7 @@
 //   part = "funnel" | "base" | "top_handle" | "cuff_test" | "fit_grip"
 //        | "stage_fingers" | "stage_grid" | "stage_grid_fine"
 //        | "stage_baffle" | "stage_cyclone"
+//        | "head"  (funnel + stage in one; use INSTEAD of funnel + stage)
 //        | "assembly"   (preview only)
 //   cut  = true  -> half-section (preview only)
 // =====================================================================
@@ -330,6 +331,37 @@ module base() {
 module cuff_test() { cuff(0); }
 
 // =====================================================================
+// HEAD - funnel + stage in one part. Narrow Ø110 mouth (same as the bare
+// hose), opening out to the Ø130 bore; six tangential bleed slots keep
+// air moving when the mouth is buried in fiber; then two layers of six
+// full-span spokes (second layer clocked 30 deg) plus twelve short wall
+// fingers. Prints mouth-down. Screws straight onto the base.
+// =====================================================================
+LH = 134;  head_mouth_r = 55;  head_band = 6;
+hslot_n = 6;  hslot_w = 6;  hslot_z0 = 24;  hslot_h = 30;
+module head() {
+    difference() {
+        rotate_extrude() polygon([
+            [head_mouth_r + 1.5, 0], [head_mouth_r + 5, 0], [head_mouth_r + 5, 8],
+            [Ro + head_band, 8 + Ro + head_band - head_mouth_r - 5],
+            [Ro + head_band, hslot_z0 + hslot_h + 4],
+            [Ro, hslot_z0 + hslot_h + 4 + head_band], [Ro, LH], [R, LH],
+            [R, 8 + R - head_mouth_r], [head_mouth_r, 8], [head_mouth_r, 1.5]]);
+        for (i = [0:hslot_n - 1]) rotate([0, 0, 30 + i * 360 / hslot_n])
+            translate([R, 0, hslot_z0]) rotate([0, 0, slot_ang])
+                translate([-12, -hslot_w / 2, 0]) cube([40, hslot_w, hslot_h]);
+    }
+    socket(LH);
+    clip(LH) {
+        for (i = [0:5]) {
+            fin(i * 60,      20, 0, rtip = 3.5);                    // layer 1, between the slots
+            fin(i * 60 + 30, hslot_z0 + hslot_h + 3, 0, rtip = 3.5); // layer 2, above the slots
+        }
+        for (i = [0:11]) fin(i * 30 + 15, hslot_z0 + hslot_h + 3, 44, root = 12);
+    }
+}
+
+// =====================================================================
 module stage(name) {
     if (name == "stage_fingers") stage_fingers();
     if (name == "stage_grid")    stage_grid();
@@ -346,6 +378,11 @@ module show() {
     else if (part == "base") base();
     else if (part == "cuff_test") cuff_test();
     else if (part == "top_handle") top_handle();
+    else if (part == "head") head();
+    else if (part == "assembly_head") {
+        color("Orange") head();
+        translate([0, 0, LH]) { color("SlateGray") base(); color("DimGray") grip_placed(); }
+    }
     else if (part == "fit_grip") fit_grip();
     else if (part == "fit_thread") intersection() { translate([0, 0, 30]) male_end(); socket(30); }   // must be EMPTY
     else if (part == "assembly") {

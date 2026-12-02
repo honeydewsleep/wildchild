@@ -15,6 +15,7 @@ Modular stack, every joint is the same screw thread (same 45° profile and
 | `stl/funnel.stl` | Bell mouth. Prints mouth-down. |
 | `stl/base.stl` | Handle rail (5 mm wall), reducer, 4" hose cuff. |
 | `stl/top_handle.stl` | Top carry handle (leaf-blower style). Prints lying on its side. Slides onto the base rail, locked by two M5x30 bolts + nuts. |
+| `stl/head.stl` | Funnel + stage in one, use INSTEAD of funnel + stage: Ø110 mouth, six bleed slots, two layers of six full-span spokes + twelve wall fingers. 152 mm tall. |
 | `stl/stage_fingers.stl` | A: two crosses of full-span spokes meeting on the axis + short wall fingers. Largest straight-through hole Ø16. |
 | `stl/stage_grid.stl` | B: two layers of wall-to-wall tent bars, 26 mm pitch. Largest hole Ø21. |
 | `stl/stage_grid_fine.stl` | B-fine: same, 18 mm pitch. Largest hole Ø13. |
