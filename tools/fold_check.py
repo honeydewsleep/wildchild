@@ -71,7 +71,10 @@ def scan(path, axis_z, y_mid, max_angle=170.0, step=2.5):
           f"(full close excluded: the rims are meant to meet there)")
     print(f"  {'Yrel':>7} | {'min clr':>8} | at angle")
     worst = (9e9, None, None)
-    for rel in [-14, -12, -11, -10, -9, -8, -6, -3, 0, 3, 6, 8, 9, 10, 11, 12, 14]:
+    half = trimesh.load(path).bounds[1][1] / 2
+    stations = [-14, -12, -11, -10, -9, -8, -6, -3, 0, 3, 6, 8, 9, 10, 11, 12, 14]
+    stations = sorted(set(stations + [r for r in (-26, -22, -18, 18, 22, 26) if abs(r) < half - 1]))
+    for rel in stations:
         y = y_mid + rel
         ls, rs = sections(left, y), sections(right, y)
         if not ls or not rs:

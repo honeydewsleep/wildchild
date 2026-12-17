@@ -37,36 +37,55 @@ strip_room  =  0.4;     // air under the spring: its travel, and its hard stop
 loz_skin    =  0.8;     // floor left under the dish
 loz_strips  = true;     // false = dishes only (used by the fit check)
 
+/* [Hinge] */
+loz_hinge   = "barrel"; // "barrel" = the original's, 2.4 mm proud of the spine
+                        // "flush"  = hidden inside the spine; see tictac_case.scad
+
 // --- derived, and they have to be worked out BEFORE the include: an override
 // is evaluated where the variable was first assigned, i.e. at the top of
 // tictac_case.scad, so it can only use names that already exist by then.
 loz_keep   = 3.05;                              // rim zone: lip_x + lip_t + lip_clr
 loz_edge   = loz_keep + tab_clr + tab_d/2;      // tablet centre, in from the outline
 loz_pitch  = tab_d + tab_gap;
-loz_wid    = 2*loz_edge + (tab_cols - 1)*loz_pitch;
 loz_len    = 2*loz_edge + (tab_rows - 1)*loz_pitch;
 loz_floor  = loz_skin + strip_room + strip_t;   // the floor that holds the springs
 loz_lid    = 1.40;                              // the plain floor of the other half
 loz_half_h = (loz_floor + loz_lid + tab_h - tab_preload) / 2;
 loz_post_r = loz_pitch/sqrt(2) - tab_d/2 - tab_clr;
+loz_er     = 7.107 * loz_half_h / 7.6;          // the original's roll, scaled to
+loz_et     = 5.42  * loz_half_h / 7.6;          // this height like everything else
+// A flush hinge sweeps a cylinder of the tray clear, so on the spine side the
+// tablets stand off further.  These repeat flush_d / flush_gap / flush_rho
+// from the include, for the reason given above; an assert checks they agree.
+loz_fd     = 2.30;
+loz_fgap   = 0.20;
+loz_rho    = sqrt(pow(loz_fd - (loz_er - sqrt(loz_er*loz_er - loz_et*loz_et)), 2)
+                  + loz_half_h*loz_half_h) + 0.10;
+loz_spine  = (loz_hinge == "flush") ? loz_fd + loz_rho + loz_fgap + 0.10 : loz_keep;
+loz_wid    = loz_edge + (tab_cols - 1)*loz_pitch + tab_d/2 + tab_clr + loz_spine;
 
 include <tictac_case.scad>
 
 // --- overrides ---------------------------------------------------------------
 closure      = "snap";          // magnet bosses would land in the pockets
-case_wid     = loz_wid;         // 31.0
+case_wid     = loz_wid;         // 31.0, or 34.35 with the flush hinge
 case_len     = loz_len;         // 56.0
 half_h       = loz_half_h;      // 3.75 -> 7.5 mm closed
 corner_r     = loz_edge;        // corner arcs concentric with the corner tablets
 floor_pin    = loz_floor;       // the pin half is the tray the tablets sit in
 floor_barrel = loz_lid;
-edge_r       = 7.107 * loz_half_h / 7.6;    // the original's roll, scaled to
-edge_tan     = 5.42  * loz_half_h / 7.6;    // this height like everything else
+edge_r       = loz_er;
+edge_tan     = loz_et;
+hinge        = loz_hinge;
+flush_d      = loz_fd;
+flush_gap    = loz_fgap;
 bead_run     = 8.0;
 bead_inset   = 2.3;
 
 assert(abs(loz_keep - (lip_x + lip_t + lip_clr)) < 0.001,
        "loz_keep must equal lip_x + lip_t + lip_clr");
+assert(loz_hinge != "flush" || abs(flush_rho - loz_rho) < 0.01,
+       "loz_rho has drifted from flush_rho");
 assert(loz_post_r >= 1.2, "tab_gap too small: the posts would be too thin to print");
 assert(strip_room >= tab_preload + 0.15, "spring would bottom out on a tall tablet");
 
@@ -132,6 +151,15 @@ if (part == "loaded_section")
 // run with loz_strips=false so the springs themselves are out of the picture.
 if (part == "tabclear")
     intersection() { case_closed(); tablets(tab_preload); }
+
+// fit check (flush hinge): must render EMPTY.  The lid's fingers turn inside
+// flush_rho of the pivot; a tablet standing in the open tray must be outside it.
+if (part == "tabsweep")
+    intersection() {
+        tablets(0);
+        translate([2*hinge_ax, 0, 0]) mirror([1, 0, 0])
+            for (s = flush_lid) flush_cyl(flush_rho, s[0], s[1]);
+    }
 
 // fit check: must render NON-EMPTY.  The same tablets resting on their springs
 // undeflected must stand proud of the lid by tab_preload, or nothing is being

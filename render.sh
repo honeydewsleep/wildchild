@@ -56,6 +56,7 @@ if [[ "$mode" == "stl" || "$mode" == "all" ]]; then
     stl tictac_case          tictac_case.scad part case
     stl tictac_case_snap     tictac_case.scad closure snap    # no hardware
     stl lozenge_case         lozenge_case.scad part case      # 8 x 12 mm tablets
+    stl lozenge_case_flush   lozenge_case.scad loz_hinge flush  # hinge hidden in the spine
 fi
 
 if [[ "$mode" == "check" || "$mode" == "all" ]]; then
@@ -105,6 +106,16 @@ if [[ "$mode" == "check" || "$mode" == "all" ]]; then
         openscad -o "/tmp/fit_loz_$m.stl" -D "part=\"$m\"" scad/lozenge_case.scad 2>&1 \
             | grep -iE 'empty|warning|error' || true
     done
+    for m in collide shut tabsweep; do
+        echo "== fit check: lozenge FLUSH $m (must be EMPTY)"
+        openscad -o "/tmp/fit_lozf_$m.stl" -D 'loz_hinge="flush"' -D "part=\"$m\"" \
+            scad/lozenge_case.scad 2>&1 | grep -iE 'empty|warning|error' || true
+    done
+    for m in engage snapfit tabhold; do
+        echo "== fit check: lozenge FLUSH $m (must be NON-empty)"
+        openscad -o "/tmp/fit_lozf_$m.stl" -D 'loz_hinge="flush"' -D "part=\"$m\"" \
+            scad/lozenge_case.scad 2>&1 | grep -iE 'empty|warning|error' || true
+    done
     echo "== fit check: lozenge tablets touch nothing but their springs (must be EMPTY)"
     openscad -o /tmp/fit_loz_tabclear.stl -D 'part="tabclear"' -D 'loz_strips=false' \
         scad/lozenge_case.scad 2>&1 | grep -iE 'empty|warning|error' || true
@@ -126,5 +137,11 @@ if [[ "$mode" == "png" || "$mode" == "all" ]]; then
     pngv lozenge_flat      lozenge_case.scad part case   "58,0,22"
     pngv lozenge_loaded    lozenge_case.scad part loaded "58,0,22"
     pngv lozenge_closed    lozenge_case.scad part closed "62,0,205"
+    for v in "flush_closed:closed:62,0,205" "flush_flat:case:58,0,22" "flush_loaded:loaded:58,0,22"; do
+        IFS=: read -r n p c <<<"$v"; echo "== preview/lozenge_$n.png"
+        xvfb-run -a openscad -o "preview/lozenge_$n.png" -D 'loz_hinge="flush"' -D "part=\"$p\"" \
+            --imgsize=1280,960 --camera="0,0,0,$c,0" --viewall --autocenter \
+            --colorscheme=Tomorrow --projection=perspective scad/lozenge_case.scad >/dev/null 2>&1
+    done
 fi
 echo "done."

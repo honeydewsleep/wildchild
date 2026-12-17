@@ -164,6 +164,7 @@ touching:
 | `pin_clr` / `body_clr` | hinge clearances, as measured off the original (0.20 / 0.25) |
 | `scoop` | set `false` to drop the thumb divot |
 | `closure` | `"magnet"` or `"snap"` |
+| `hinge` | `"barrel"` (the original's) or `"flush"` (hidden in the spine). The flush hinge is built and checked on the [lozenge case](LOZENGE_CASE.md) only — not yet on this one |
 | `bead_d` / `lip_clr` | snap strength — engagement is the difference (0.30) |
 
 Raising `half_h` to 6.0 gives a 12 mm case with a deeper box; the exterior roll

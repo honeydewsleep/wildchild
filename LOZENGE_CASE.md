@@ -1,6 +1,7 @@
 # Lozenge Case — 8 tablets, no rattle
 
-`scad/lozenge_case.scad` → `stl/lozenge_case.stl`
+`scad/lozenge_case.scad` → `stl/lozenge_case_flush.stl` (hinge hidden in the
+spine) and `stl/lozenge_case.stl` (the original's barrel hinge)
 
 A fork of the [tic tac case](TICTAC_CASE.md) built around the tablets instead
 of around a volume. Eight 12 mm lozenges in a 2 × 4 grid, each held still.
@@ -11,12 +12,13 @@ here as well.
 ![loaded](preview/lozenge_loaded.png)
 ![empty](preview/lozenge_flat.png)
 
-|  | tic tac case | lozenge case |
-|---|---|---|
-| Closed size | 50 × 35 × 11 mm | **56 × 31 × 7.5 mm** |
-| Holds | ~10 cm³ loose | 8 tablets, 12 × 4.7 mm |
-| Closure | magnets or snap | snap (no hardware) |
-| Hinge, divot, roll | — | identical |
+|  | tic tac case | lozenge, barrel hinge | lozenge, flush hinge |
+|---|---|---|---|
+| Body | 50 × 35 × 11 mm | 56 × 31 × 7.5 mm | 56 × 34.55 × 7.5 mm |
+| Width over the hinge | 37.4 | 33.4 | **34.55** — nothing protrudes |
+| Holds | ~10 cm³ loose | 8 tablets, 12 × 4.7 mm | same |
+| Closure | magnets or snap | snap (no hardware) | same |
+| Divot, roll | — | identical | identical |
 
 It comes out 3.5 mm thinner than the tic tac case, not thicker, because the
 height is exactly two floors plus one tablet.
@@ -60,6 +62,47 @@ shallower than the pocket is loose; 0.2 mm deeper and the lid will not shut.
 The spring takes up that difference, and it does not care whether the tablet
 is domed, flat, bevelled or scored.
 
+## The flush hinge
+
+![flush, closed](preview/lozenge_flush_closed.png)
+![flush, loaded](preview/lozenge_flush_loaded.png)
+
+`loz_hinge = "flush"` moves the pivot 2.3 mm *inside* the spine face and cuts
+the spine into five interleaved fingers — three on the base, two on the lid —
+each the full height of the closed case, with the pin running through them
+inside the wall. Closed, the spine keeps its taper and nothing stands proud.
+
+It cannot be made seamless, and the reason is geometry rather than effort:
+anything on the lid that lies outboard of the pivot swings down through the
+same space on the base as the case opens. So at any point along the spine only
+one half may own the material near the pivot. A finger is "everything within
+4.0 mm of the pivot, over this stretch", and the other half is cleared to
+4.2 mm over the same stretch. What that leaves visible:
+
+- vertical seams down the spine, 0.3 mm wide, where fingers meet;
+- two rectangles on each flat face near the spine, where a finger's skin
+  meets the other half's. Those lines are about 0.5 mm wide, not hairlines,
+  because the cut meets the flat face at a shallow angle.
+
+What it costs:
+
+- **Width.** The lid's fingers sweep a 4 mm circle through the tray as they
+  turn, so the tablets stand 3.55 mm further off the spine. The body is
+  34.55 mm against 31.0 — but the barrel version is 33.4 over its hinge, so
+  the real difference in the pocket is 1.15 mm.
+- **How the lid is attached.** Each lid finger joins the lid through the lid's
+  own 1.4 mm skin over 10 mm of length. That is plenty for opening and
+  closing; it is not the place to lever the case open past flat.
+
+What it gains besides looks: the pivot being inside means the two rims never
+pinch as they pass. The swing check reads a flat 0.2 mm all the way round,
+where the barrel hinge drops to 0.044 mm at the rim corners. And it prints
+more cleanly — the barrel hinge's round underside hangs in air for a layer or
+two; these fingers are solid from the bed up.
+
+The fingers are solid, not shells. The space inside that 4 mm circle can hold
+nothing anyway, and a solid finger has no roof to bridge.
+
 ## Printing
 
 Print **as exported** — open flat, both cavities up. No supports.
@@ -88,6 +131,7 @@ the case redraws itself around them:
 | `tab_clr` | tablet-to-post clearance (0.20) |
 | `tab_preload` | how hard the lid presses (0.20). Raise it if tablets run thin |
 | `strip_w`, `strip_t` | spring width and thickness |
+| `loz_hinge` | `"barrel"` or `"flush"` |
 
 If the lid is hard to shut with all eight in, drop `tab_preload` to 0.15 or
 narrow `strip_w`. If a tablet still ticks, it is thinner than 4.7 − 0.2: raise
@@ -104,13 +148,26 @@ narrow `strip_w`. If a tablet still ticks, it is thinner than 4.7 − 0.2: raise
   not the wall, not the snap tongue. Run with `loz_strips=false`.
 - `tabhold` — **non-empty**. The same tablets resting on undeflected springs
   must stand proud of the lid. If this comes up empty nothing is holding them.
+- `tabsweep` (flush hinge) — **empty**. A tablet standing in the open tray must
+  be outside the circle the lid's fingers turn in.
 
-`tools/print_check.py stl/lozenge_case.stl` slices the model and reports what
-each layer is standing on. It should list ten bridges — the eight springs and
-two in the hinge — and nothing floating or thin.
+`tools/print_check.py <stl>` slices the model and reports what each layer is
+standing on. The flush case should list twelve bridges — the eight springs,
+the pin crossing each lid finger, and the bore roof over it — and no problems
+at all. The barrel case lists ten bridges plus the round underside of its
+hinge barrel.
+
+`tools/fold_check.py stl/lozenge_case_flush.stl 3.75` walks the lid through
+its swing: 0.199 mm at every station.
 
 ## Not verified
 
-Nobody has printed this. The geometry is checked; the spring rate and the
-latch force are calculated, not measured, and they are the two numbers a real
-printer will have an opinion about.
+Nobody has printed either version. The geometry is checked; the spring rate
+and the latch force are calculated, not measured, and they are the two numbers
+a real printer will have an opinion about.
+
+The flush hinge adds a third. It has more print-in-place surface than the
+barrel hinge — four 0.3 mm gaps between fingers, each the full 7.5 mm tall —
+and whether those come off the bed free or fused is down to the printer. If
+they fuse, raise `flush_yg` to 0.4; if the lid feels loose side to side, drop
+it to 0.25.

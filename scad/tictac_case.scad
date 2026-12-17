@@ -47,6 +47,26 @@ mag_y      = [case_len*0.25, case_len*0.75];   // two pairs
 magnets    = (closure == "magnet");
 snaprim    = (closure == "snap");
 
+/* [Hinge style] ---------------------------------------------------------
+   "barrel" is the original's hinge: a pin in a barrel that stands 2.4 mm
+   proud of the spine.  "flush" hides it.  The pivot moves 2.3 mm INSIDE the
+   spine face and the spine itself is cut into interleaved fingers, each the
+   full height of the closed case, with the pin running through them inside
+   the wall.  Nothing protrudes; what shows is seam lines.
+
+   Why fingers and not something tidier: anything on one half that lies
+   outboard of the pivot swings down through the same space on the other half
+   as the case opens.  So along the spine, at any given point, only ONE half
+   may own material near the pivot.  A finger is "everything within flush_rho
+   of the pivot, over this stretch" — and the other half is cleared to that
+   radius over the same stretch. */
+hinge      = "barrel";  // "barrel" | "flush"
+flush_d    =  2.30;     // pivot, in from the spine face (>= barrel_r hides it)
+flush_gap  =  0.20;     // finger <-> the half it turns in, radial
+flush_yg   =  0.30;     // between neighbouring fingers
+flush_len  = 10.0;      // length of each of the lid's two fingers
+flush_span = 20.0;      // their spacing, centre to centre
+
 /* [Hinge] — every dimension measured off case_6mm.stl ------------------- */
 half_gap   =  0.50;     // between the halves when laid flat
 pin_r      =  1.15;     // Ø2.30 pin                        (orig 1.150)
@@ -111,11 +131,29 @@ assert(lip_x - scoop_deep > 0.6, "snap rim leaves too little wall under the divo
 assert(lip_h + lip_clr < half_h - max(floor_pin, floor_barrel), "snap rim recess would cut into the floor");
 assert(!magnets || mag_depth < half_h - floor_t, "magnet pocket is deeper than the wall is tall");
 assert(hinge_len + 2 <= case_len, "hinge is longer than the case");
+assert(hinge == "barrel" || hinge == "flush", "hinge must be \"barrel\" or \"flush\"");
+assert(hinge != "flush" || flush_d >= barrel_r, "flush pivot too near the spine face to hide");
+assert(hinge != "flush" || !snaprim ||
+       lip_hinge_keepout >= flush_d + flush_rho + flush_gap + lip_clr + 0.2,
+       "snap rim runs into the flush hinge: raise lip_hinge_keepout");
 assert(scoop_deep < scoop_r, "scoop depth must be less than the capsule radius");
 
 // === geometry ===============================================================
 
-hinge_ax = case_wid + half_gap/2;               // X of the pivot axis
+flush    = (hinge == "flush");
+hinge_ax = flush ? case_wid - flush_d           // X of the pivot axis
+                 : case_wid + half_gap/2;
+// Radius that takes in everything outboard of a flush pivot: the far corner
+// of the spine profile, found by walking down the roll, plus a little.
+flush_rho = max([ for (i = [0 : 40]) let (z = edge_tan*i/40)
+                    sqrt(pow(flush_d - roll_inset(z), 2) + pow(half_h - z, 2)) ]) + 0.10;
+// the stretches of spine the lid owns; the base owns everything else
+flush_lid = [ for (c = [-1, 1]) [ case_len/2 + c*flush_span/2 - flush_len/2,
+                                  case_len/2 + c*flush_span/2 + flush_len/2 ] ];
+flush_base = [ [-1, flush_lid[0][0]], [flush_lid[0][1], flush_lid[1][0]],
+               [flush_lid[1][1], case_len + 1] ];
+function flush_own(kind) = (kind == "pin") ? flush_base : flush_lid;
+function flush_mate(kind) = (kind == "pin") ? flush_lid : flush_base;
 hz  = half_h;                                   // hinge axis height (parting plane)
 ymid = case_len/2;
 by0 = ymid - ring_len/2;                        // barrel ring span
@@ -300,6 +338,35 @@ module hinge_rib(ft)
     translate([case_wid - wall - spine_rib, ymid - hinge_len/2 - 1, ft - 0.01])
         cube([spine_rib + 0.3, hinge_len + 2, half_h - ft + 0.01]);
 
+// === flush hinge ============================================================
+module flush_cyl(r, y0, y1)
+    translate([hinge_ax, y0, hz]) rotate([-90,0,0]) cylinder(r = r, h = y1 - y0, $fn = 128);
+
+// both shells together, as they sit when the case is shut
+module closed_solid() {
+    outer_solid();
+    translate([0, 0, 2*half_h]) mirror([0, 0, 1]) outer_solid();
+}
+
+// The fingers this half owns.  Solid, not shells: the space inside flush_rho
+// is swept by the other half's fingers and can hold nothing anyway, and a
+// solid finger prints from the bed up with no roof to bridge.
+module flush_fingers(kind)
+    for (s = flush_own(kind))
+        intersection() {
+            closed_solid();
+            flush_cyl(flush_rho, s[0] + flush_yg/2, s[1] - flush_yg/2);
+        }
+
+// ...and the room this half leaves for the other half's fingers to turn in
+module flush_reliefs(kind)
+    for (s = flush_mate(kind))
+        flush_cyl(flush_rho + flush_gap, s[0] - flush_yg/2, s[1] + flush_yg/2);
+
+// the pin: part of the base, running through the lid's two fingers
+module flush_pin(rc = 0)
+    flush_cyl(pin_r + rc, flush_lid[0][0] - 3, flush_lid[1][1] + 3);
+
 // Hooks for forks (see lozenge_case.scad): geometry added to a tray before the
 // clearance cuts, and geometry cut from it.  Empty here.
 module tray_add(kind) {}
@@ -328,7 +395,15 @@ module thumb_scoop()
 // that notches this shell clear of the mating ring is a solid cylinder on the
 // axis, so cutting with it first would shear the pin off inside the barrel —
 // leaving a case that passes both "must be EMPTY" checks and still falls apart.
-module tray(kind, groove = true) {
+module tray(kind, groove = true)
+    difference() {
+        tray_solid(kind, groove);
+        // the lid is bored for the flush pin right through — fingers AND the
+        // stretch of its own spine wall they are made from
+        if (flush && kind == "barrel") flush_pin(pin_clr);
+    }
+
+module tray_solid(kind, groove = true) {
     union() {
         difference() {
             union() {
@@ -342,9 +417,11 @@ module tray(kind, groove = true) {
                                     cylinder(r = mag_boss_r, h = half_h + 1, $fn = 64);
                     }
                 }
-                if (kind == "pin")    hinge_knuckles();
-                if (kind == "barrel") hinge_barrel_side();
-                hinge_rib(floor_of(kind));
+                if (!flush) {
+                    if (kind == "pin")    hinge_knuckles();
+                    if (kind == "barrel") hinge_barrel_side();
+                    hinge_rib(floor_of(kind));
+                }
                 if (snaprim && kind == "barrel") { lip_footing(floor_of(kind)); lip_tongue(); }
                 tray_add(kind);
             }
@@ -353,11 +430,16 @@ module tray(kind, groove = true) {
             thumb_scoop();
             tray_cut(kind);
             // clearance for the mating half's hinge
-            if (kind == "barrel") hinge_pin_clearance();
-            if (kind == "pin")    hinge_barrel_side(body_clr, body_clr);
+            if (!flush) {
+                if (kind == "barrel") hinge_pin_clearance();
+                if (kind == "pin")    hinge_barrel_side(body_clr, body_clr);
+            } else
+                flush_reliefs(kind);
         }
-        if (kind == "pin") hinge_pin_rod();
+        if (!flush && kind == "pin") hinge_pin_rod();
         tray_last(kind);
+        // flush fingers go on last, after every cut
+        if (flush) { flush_fingers(kind); if (kind == "pin") flush_pin(); }
     }
 }
 
@@ -419,7 +501,8 @@ if (part == "latch")
 if (part == "engage")
     intersection() {
         translate([2*hinge_ax, 0, 0]) mirror([1,0,0]) tray("pin");
-        axis_cyl(barrel_r, by0, by1);
+        if (flush) flush_cyl(pin_r - 0.1, flush_lid[0][0], flush_lid[0][1]);
+        else       axis_cyl(barrel_r, by0, by1);
     }
 
 // fit check: must render EMPTY.  The halves are expected to meet exactly on the
