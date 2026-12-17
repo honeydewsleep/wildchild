@@ -10,7 +10,9 @@ Rotation is about a line parallel to Y, so every point stays in its own XZ
 plane -- a per-Y 2D test is therefore exact, not an approximation.
 
     python3 tools/fold_check.py stl/tictac_case.stl 5.5
-    python3 tools/fold_check.py some_reference.stl 7.6   # to compare
+    python3 tools/fold_check.py some_reference.stl 7.6     # to compare
+    python3 tools/fold_check.py stl/lozenge_case.stl 3.75  # pivot X is found
+                                                           # from the gap
 
 Needs trimesh + shapely + scipy.  Not wired into render.sh: that stays a
 pure-OpenSCAD build.
@@ -21,13 +23,16 @@ import trimesh
 from shapely.geometry import Polygon
 from shapely import affinity
 
-AXIS_X = 35.25
+AXIS_X = 35.25      # reset per file by halves(): midway across the flat layout
 
 
 def halves(path):
-    parts = trimesh.load(path).split(only_watertight=False)
+    global AXIS_X
+    mesh = trimesh.load(path)
+    AXIS_X = (mesh.bounds[0][0] + mesh.bounds[1][0]) / 2
+    parts = mesh.split(only_watertight=False)
     left = [p for p in parts if p.bounds[0][0] < 1]
-    right = [p for p in parts if p.bounds[0][0] > 33]
+    right = [p for p in parts if p.bounds[0][0] > AXIS_X - 3]
     if not left or not right:
         sys.exit(f"{path}: expected two separate halves, found {len(parts)} body(s). "
                  "If it is one body the halves are fused -- check part=\"collide\".")
@@ -36,6 +41,10 @@ def halves(path):
 
 def sections(body, y):
     """Cross-section at Y, as solid polygons in (X, -Z)."""
+    # Nudged off round numbers: cut exactly through a row of mesh vertices and
+    # the outline comes back mis-stitched (a ring loses its hole, and the pin
+    # then "collides" with the bore it is sitting in).
+    y = y + 0.0137
     s = body.section(plane_origin=[0, y, 0], plane_normal=[0, 1, 0])
     if s is None:
         return []

@@ -27,6 +27,8 @@ half_h     =  5.5;      // per half -> 11.0 mm closed (was 7.6 -> 15.2)
 corner_r   =  9.0;      // plan corner radius — unchanged
 wall       =  2.45;     // side wall — unchanged
 floor_t    =  1.40;     // floor — unchanged
+floor_pin    = floor_t; // per-half floors, for forks that need them to differ
+floor_barrel = floor_t;
 rim_cham   =  0.40;     // chamfer on the inner rim edge — unchanged
 base_cham  =  0.80;     // fillet where the wall meets the floor
 
@@ -56,6 +58,10 @@ knuckle_l  =  1.10;     // full-radius knuckle at each end
 cap_l      =  2.50;     // domed tip beyond it — an ELLIPSOID, not a hemisphere:
                         // the original runs out over 2.50 mm, not barrel_r
 hinge_ygap =  0.35;     // axial gap ring <-> knuckle       (orig 0.35 / 0.30)
+spine_rib  =  0.60;     // extra wall behind the hinge.  The reliefs for the
+                        // barrel and knuckles come within 0.3 mm of the
+                        // cavity, which left a 20 mm sliver no slicer can lay
+                        // down as a wall; this makes that skin 0.9.
 // overall = ring_len + 2*(hinge_ygap + knuckle_l + cap_l) = 27.30, as measured
 
 /* [Snap rim] — closure = "snap" only ------------------------------------
@@ -74,11 +80,14 @@ lip_x      =  1.90;     // outer wall left in front of the tongue.  Sized off
                         // the divot: it cuts 0.99 deep, so this leaves 0.91.
 lip_t      =  1.00;     // tongue thickness (it overhangs the cavity by 0.45)
 lip_clr    =  0.15;     // clearance, tongue <-> recess
-lip_tip    =  0.35;     // lead-in chamfer on the tongue tip
+lip_tip    =  0.25;     // lead-in chamfer on the tongue tip (leaves the tip
+                        // 0.54 wide — any narrower and it is under one line)
 bead_d     =  0.45;     // how far the bead stands proud.  Net engagement is
                         // bead_d - lip_clr = 0.30; the wall bows that far.
 bead_h     =  0.90;     // bead height
 bead_z     =  0.80;     // bead centre, above the parting plane
+bead_run   =  7.0;      // length of each free-edge bead run
+bead_inset =  1.0;      // ...and how far it starts from the corner
 lip_hinge_keepout = 7.0;   // tongue stops short of the hinge
 
 /* [Thumb scoop] — the divot you get a nail into -------------------------
@@ -96,11 +105,11 @@ scoop_deep =  0.989;    // depth at the rim
 $fa = 2; $fs = 0.4;
 
 assert(corner_r <= case_wid/2 && corner_r <= case_len/2, "corner_r too large for the plan");
-assert(mag_x - mag_dia/2 > 0.8, "magnet pocket breaks out through the outer wall");
+assert(!magnets || mag_x - mag_dia/2 > 0.8, "magnet pocket breaks out through the outer wall");
 assert(closure == "magnet" || closure == "snap", "closure must be \"magnet\" or \"snap\"");
 assert(lip_x - scoop_deep > 0.6, "snap rim leaves too little wall under the divot");
-assert(lip_h + lip_clr < half_h - floor_t, "snap rim recess would cut into the floor");
-assert(mag_depth < half_h - floor_t, "magnet pocket is deeper than the wall is tall");
+assert(lip_h + lip_clr < half_h - max(floor_pin, floor_barrel), "snap rim recess would cut into the floor");
+assert(!magnets || mag_depth < half_h - floor_t, "magnet pocket is deeper than the wall is tall");
 assert(hinge_len + 2 <= case_len, "hinge is longer than the case");
 assert(scoop_deep < scoop_r, "scoop depth must be less than the capsule radius");
 
@@ -138,11 +147,11 @@ module outer_solid() {
 }
 
 // the open box: filleted at the floor, chamfered at the rim
-module cavity() {
-    zb = floor_t + base_cham;
+module cavity(ft = floor_t) {
+    zb = ft + base_cham;
     zt = half_h  - rim_cham;
     hull() {
-        translate([0,0,floor_t]) linear_extrude(0.01) offset(r = -(wall + base_cham)) plan();
+        translate([0,0,ft]) linear_extrude(0.01) offset(r = -(wall + base_cham)) plan();
         translate([0,0,zb])      linear_extrude(0.01) offset(r = -wall) plan();
     }
     translate([0,0,zb]) linear_extrude(zt - zb + 0.01) offset(r = -wall) plan();
@@ -216,12 +225,14 @@ module bead_zone(g = 0)
     intersection() {
         lip_zone();
         union() {
-            // the two short ends, mid-width
-            for (y = [-20, case_len - 4])
-                translate([corner_r + 1, y]) square([case_wid - 2*corner_r - 2, 24]);
+            // the two short ends, mid-width — but only when that straight run
+            // is long enough to bow.  Under ~12 mm it is all corner.
+            if (case_wid - 2*corner_r - 2 >= 12)
+                for (y = [-20, case_len - 4])
+                    translate([corner_r + 1, y]) square([case_wid - 2*corner_r - 2, 24]);
             // the free edge, clear of both the corners and the divot
-            for (y = [corner_r + 1, case_len - corner_r - 8])
-                translate([-20, y]) square([24, 7]);
+            for (y = [corner_r + bead_inset, case_len - corner_r - bead_inset - bead_run])
+                translate([-20, y]) square([24, bead_run]);
         }
     }
 
@@ -268,6 +279,35 @@ module lip_recess(groove = true) {
     }
 }
 
+// What the tongue stands on.  The tongue is 1.0 wide but only 0.55 of that is
+// over the wall, and the rim chamfer eats most of the rest: its first layer was
+// 65 % in mid-air and it tore off the first time the case was shut.  This
+// carries the wall in under it, full height, wherever there is a tongue.
+module lip_footing(ft)
+    translate([0, 0, ft - 0.01]) linear_extrude(half_h - ft + 0.01)
+        intersection() {
+            difference() {
+                // starts inside the wall, outboard of where the rim chamfer
+                // begins — stopping short of it leaves a sealed hairline void
+                offset(r = -(wall - rim_cham - 0.25)) plan();
+                offset(r = -(lip_x + lip_t)) plan();
+            }
+            lip_zone();
+        }
+
+// extra wall on the cavity side of the hinge — see spine_rib
+module hinge_rib(ft)
+    translate([case_wid - wall - spine_rib, ymid - hinge_len/2 - 1, ft - 0.01])
+        cube([spine_rib + 0.3, hinge_len + 2, half_h - ft + 0.01]);
+
+// Hooks for forks (see lozenge_case.scad): geometry added to a tray before the
+// clearance cuts, and geometry cut from it.  Empty here.
+module tray_add(kind) {}
+module tray_cut(kind) {}
+module tray_last(kind) {}       // added after every cut — nothing trims it
+
+function floor_of(kind) = (kind == "pin") ? floor_pin : floor_barrel;
+
 module magnet_bores()
     for (y = mag_y)
         translate([mag_x, y, half_h - mag_depth])
@@ -295,7 +335,7 @@ module tray(kind, groove = true) {
                 difference() {
                     outer_solid();
                     difference() {                  // cavity, less the magnet bosses
-                        cavity();
+                        cavity(floor_of(kind));
                         if (magnets)
                             for (y = mag_y)
                                 translate([mag_x, y, 0])
@@ -304,16 +344,20 @@ module tray(kind, groove = true) {
                 }
                 if (kind == "pin")    hinge_knuckles();
                 if (kind == "barrel") hinge_barrel_side();
-                if (snaprim && kind == "barrel") lip_tongue();
+                hinge_rib(floor_of(kind));
+                if (snaprim && kind == "barrel") { lip_footing(floor_of(kind)); lip_tongue(); }
+                tray_add(kind);
             }
             if (magnets) magnet_bores();
             if (snaprim && kind == "pin") lip_recess(groove);
             thumb_scoop();
+            tray_cut(kind);
             // clearance for the mating half's hinge
             if (kind == "barrel") hinge_pin_clearance();
             if (kind == "pin")    hinge_barrel_side(body_clr, body_clr);
         }
         if (kind == "pin") hinge_pin_rod();
+        tray_last(kind);
     }
 }
 

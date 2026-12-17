@@ -112,6 +112,24 @@ the divot instead of stopping either side of it.
 
 To open it, put a nail in the divot and lift — the same as before, just firmer.
 
+### Two print defects, fixed
+
+The first snap build printed badly in two places, both found by slicing the
+model layer by layer (`tools/print_check.py`) rather than by any of the fit
+checks, none of which ask whether a feature has anything under it:
+
+- **The tongue was standing on air.** It is 1.0 mm wide; 0.55 of that was over
+  the wall and the rim chamfer took most of the rest, so its first layer was
+  65 % unsupported and it tore away the first time the case was shut. The
+  wall is now carried in underneath it, full height, wherever there is a
+  tongue (`lip_footing`).
+- **A 0.3 mm sliver ran along the hinge side of the opening.** The reliefs cut
+  for the barrel and knuckles come within 0.3 mm of the cavity, leaving a
+  20 mm strip of wall thinner than one extrusion line — which a slicer lays
+  down as a loose strand across the mouth of the box. `spine_rib` adds 0.6 mm
+  behind the hinge so that skin is 0.9. This one was in the magnet version
+  too.
+
 ## Printing
 
 Print **as exported** — laid open flat, both cavities up, hinge in place. No
@@ -203,6 +221,12 @@ finely near full close — at 5° steps the lid travels 1.6 mm per step near the
 ends and skips straight over the engagement. Measured peak is 0.067 mm² of
 overlap, against a bead cross-section of 0.135 mm², falling back to zero when
 seated.
+
+`tools/print_check.py <stl>` is the check for whether it can be *printed*: it
+slices the model and reports, per layer, anything floating, anything hanging
+more than 0.6 mm past its support, and anything thinner than one extrusion
+line. The only things it should list here are bridges and the round underside
+of the hinge barrel, which is the original's own geometry.
 
 Other parts for inspection: `left`, `right`, `closed`, `section`, `latch`
 (the rim band on its own).
