@@ -99,13 +99,15 @@ module clip(L) intersection() {
 
 // swept radial finger: triangular blade, leading edge rises 45 deg from
 // the wall to a free tip at radius rt
-module fin(ang, z0, rt, root = 18, rb = 3, rtip = 2.2)
+module fin(ang, z0, rt, root = 18, rb = 3, rtip = 2.2, sfn = 16)
     rotate([0, 0, ang]) hull() {
         translate([R + 1.5, 0, z0 + rb]) sphere(rb, $fn = 16);
         translate([R + 1.5, 0, z0 + rb + root]) sphere(rb, $fn = 16);
-        translate([rt, 0, z0 + rb + (R + 1.5 - rt)]) sphere(rtip, $fn = 16);
+        translate([rt, 0, z0 + rb + (R + 1.5 - rt)]) sphere(rtip, $fn = sfn);
     }
 
+// fills the small pocket that spokes meeting on the axis would trap
+module hub_plug(z0) translate([0, 0, z0 + 3 + R + 1.5 - 12]) cylinder(h = 12, r1 = 0.6, r2 = 3.4, $fn = 24);
 // swept straight finger for the grid: starts on the wall at (x, side*yw),
 // runs toward the centreline, free tip `gap/2` short of it
 module bar(x, side, z0, gap = 0, root = 18, rb = 3, rtip = 3) {
@@ -262,11 +264,12 @@ module rail_prof()             // 2D, coords [y, x]
     polygon([[-rail_neck, Rb - 2], [rail_neck, Rb - 2], [rail_neck, Rb],
              [rail_head, Rb + rail_h], [-rail_head, Rb + rail_h], [-rail_neck, Rb]]);
 module rail() {
-    module ext(h) rotate([0, 0, 90]) mirror([1, 0, 0]) linear_extrude(height = h) rail_prof();
+    module ext(h) rotate([0, 0, 90]) mirror([0, 1, 0]) linear_extrude(height = h) rail_prof();
     translate([0, 0, rail_z0]) ext(rail_z1 - rail_z0);
     hull() {                   // 45 deg lead-in so the rail start needs no support
-        translate([0, 0, rail_z0]) ext(0.01);
-        translate([Rb - 2, -rail_neck, rail_z0 - rail_h]) cube([2, 2 * rail_neck, 0.01]);
+        translate([0, 0, rail_z0]) rotate([0, 0, 90]) mirror([0, 1, 0]) linear_extrude(height = 0.01)
+            polygon([[-rail_neck, Rb - 0.01], [rail_neck, Rb - 0.01], [rail_head, Rb + rail_h], [-rail_head, Rb + rail_h]]);
+        translate([Rb - 0.01, -rail_neck, rail_z0 - rail_h]) cube([0.01, 2 * rail_neck, 0.01]);
     }
 }
 
@@ -362,6 +365,120 @@ module head() {
 }
 
 // =====================================================================
+// ONE-PIECE WAND - mouth, bleed slots, three bar layers, handle rail and
+// hose cuff in a single print (mouth-down). No threaded joints.
+//   part = "wand"  (set hose_id: 101.6 for 4", 127 for 5")
+// Heavy-duty handle: 8 mm deep dovetail, two M5 bolts THROUGH the rail
+// plus one M5 at each end of it.   part = "handle_hd"
+// =====================================================================
+w_mouth_r = 45;                 // Ø90 mouth
+w_slot_z0 = 34;  w_slot_h = 30; // six tangential bleed slots
+w_band_z1 = w_slot_z0 + w_slot_h + 4;
+w_l1 = 30;                      // layer 1: 6 spokes, between the slots
+w_l2 = w_slot_z0 + w_slot_h + 3;   // layer 2: 6 spokes, clocked 30
+w_l3 = w_l2 + 22;               // layer 3: 12 spokes, clocked 15
+w_top = w_l3 + 77;              // end of the straight body
+w_cone = max(10, (Rb - hose_id / 2) + 1);   // 45 deg reducer to the cuff
+hd_z0 = w_band_z1 + head_band + 10;         // handle saddle start (+4 mm nose in front)
+hd_h = 8;  hd_neck = 6;  hd_head = hd_neck + hd_h;
+hd_r0 = 13.5;  hd_r1 = 83.5;    // rail span, local to hd_z0
+hd_bx = Rb + 4.5;               // all four bolts at this radius
+hd_bolts_thru = [hd_r0 + 23.3, hd_r0 + 46.7];
+hd_bolts_end  = [hd_r0 - 7.04, hd_r1 + 2.6];
+hd_T = 40;
+
+module hd_rail_prof()           // 2D, coords [y, x]
+    polygon([[-hd_neck, Rb - 2], [hd_neck, Rb - 2], [hd_neck, Rb],
+             [hd_head, Rb + hd_h], [-hd_head, Rb + hd_h], [-hd_neck, Rb]]);
+module hd_ext(h) rotate([0, 0, 90]) mirror([0, 1, 0]) linear_extrude(height = h) hd_rail_prof();
+module hd_rail() difference() {
+    union() {
+        translate([0, 0, hd_z0 + hd_r0]) hd_ext(hd_r1 - hd_r0);
+        hull() {
+            translate([0, 0, hd_z0 + hd_r0]) rotate([0, 0, 90]) mirror([0, 1, 0]) linear_extrude(height = 0.01)
+                polygon([[-hd_neck, Rb - 0.01], [hd_neck, Rb - 0.01], [hd_head, Rb + hd_h], [-hd_head, Rb + hd_h]]);
+            translate([Rb - 0.01, -hd_neck, hd_z0 + hd_r0 - hd_h]) cube([0.01, 2 * hd_neck, 0.01]);
+        }
+    }
+    for (u = hd_bolts_thru) translate([hd_bx, 0, hd_z0 + u])
+        rotate([90, 0, 0]) cylinder(r = 2.8, h = 60, center = true, $fn = 32);
+}
+module wand() {
+    cuff_z = w_top + w_cone;
+    difference() {
+        rotate_extrude() polygon([
+            [w_mouth_r + 1.5, 0], [w_mouth_r + 5, 0], [w_mouth_r + 5, 8],
+            [Ro + head_band, 8 + Ro + head_band - w_mouth_r - 5],
+            [Ro + head_band, w_band_z1], [Rb, w_band_z1 + Ro + head_band - Rb],
+            [Rb, w_top], [cuff_r0, cuff_z], [cuff_r0 - 0.4, cuff_z], [cuff_r0 - 0.4, cuff_z + 0.4], [cuff_bore, cuff_z + 0.4],
+            [R, w_top], [R, 8 + R - w_mouth_r],
+            [w_mouth_r, 8], [w_mouth_r, 1.5]]);
+        for (i = [0:5]) rotate([0, 0, 30 + i * 60])
+            translate([R, 0, w_slot_z0]) rotate([0, 0, slot_ang])
+                translate([-12, -3, 0]) cube([40, 6, w_slot_h]);
+    }
+    cuff(cuff_z);
+    hd_rail();
+    intersection() {
+        cylinder(r = Rb - 0.6, h = w_top);
+        union() {
+            for (i = [0:5]) {
+                fin(i * 60,      w_l1, 0, rtip = 3.5, sfn = 24);
+                fin(i * 60 + 30, w_l2, 0, rtip = 3.5, sfn = 24);
+            }
+            for (i = [0:11]) fin(i * 30 + 15, w_l3, 0, rtip = 3.5, sfn = 24);
+            for (z0 = [w_l1, w_l2, w_l3]) hub_plug(z0);
+        }
+    }
+}
+
+// handle, PRINT orientation (on its side): X = along the body from hd_z0,
+// Y = radial, Z = thickness
+hd_top = Rb + hd_h + 12;        // top of the saddle block
+hd_bar = hd_top + 42 + 14;      // grip bar centreline
+module hd2d() {
+    translate([-4, Rb - 4]) square([98.5, hd_top - Rb + 4]);
+    stroke([13, hd_top - 6], [16.5, hd_bar], 12);
+    stroke([16.5, hd_bar], [178.5, hd_bar], 14);
+    stroke([178.5, hd_bar], [84.5, hd_top - 4], 11);
+}
+module hd_slot2d() polygon([[Rb - 8, -hd_neck - rail_clr], [Rb, -hd_neck - rail_clr],
+    [Rb + hd_h + rail_clr, -hd_head - 2 * rail_clr], [Rb + hd_h + rail_clr, hd_head + 2 * rail_clr],
+    [Rb, hd_neck + rail_clr], [Rb - 8, hd_neck + rail_clr]]);
+module handle_hd(c = 5, st = 0.5) difference() {
+    union() {
+        n = round(c / st);
+        for (i = [0:n - 1]) {
+            translate([0, 0, i * st]) linear_extrude(height = st + EPS) offset(delta = -(c - i * st)) hd2d();
+            translate([0, 0, hd_T - (i + 1) * st - EPS]) linear_extrude(height = st + EPS) offset(delta = -(c - i * st)) hd2d();
+        }
+        translate([0, 0, c]) linear_extrude(height = hd_T - 2 * c) hd2d();
+    }
+    translate([0, 0, hd_T / 2]) {
+        translate([-50, 0, 0]) rotate([0, 90, 0]) cylinder(r = Rb + rail_clr, h = 400);
+        translate([-50, 0, 0]) rotate([90, 0, 90]) linear_extrude(height = 400) hd_slot2d();
+    }
+    for (u = concat(hd_bolts_thru, hd_bolts_end)) {
+        translate([u, hd_bx, -1]) cylinder(r = 2.7, h = hd_T + 2, $fn = 32);         // M5
+        translate([u, hd_bx, -EPS]) cylinder(r = 4.8, h = 4.4, $fn = 6);             // nut trap (bed side)
+        translate([u, hd_bx, hd_T - 6]) cylinder(r = 4.7, h = 6.1, $fn = 32);        // head recess
+    }
+}
+module hd_placed() multmatrix([[0, 1, 0, 0], [0, 0, 1, -hd_T / 2], [1, 0, 0, hd_z0], [0, 0, 0, 1]]) handle_hd();
+// fit check: rail + wall chunk (incl. slot band) vs placed handle -> must be EMPTY
+module fit_hd() intersection() {
+    union() {
+        hd_rail();
+        difference() {
+            union() { cylinder(r = Rb, h = w_top); cylinder(r = Ro + head_band, h = w_band_z1);
+                      translate([0, 0, w_band_z1]) cylinder(h = Ro + head_band - Rb, r1 = Ro + head_band, r2 = Rb); }
+            translate([0, 0, -1]) cylinder(r = R, h = w_top + 2);
+        }
+    }
+    hd_placed();
+}
+
+// =====================================================================
 module stage(name) {
     if (name == "stage_fingers") stage_fingers();
     if (name == "stage_grid")    stage_grid();
@@ -379,6 +496,12 @@ module show() {
     else if (part == "cuff_test") cuff_test();
     else if (part == "top_handle") top_handle();
     else if (part == "head") head();
+    else if (part == "wand") wand();
+    else if (part == "handle_hd") handle_hd();
+    else if (part == "fit_hd") fit_hd();
+    else if (part == "eng_hd") intersection() { hd_rail(); translate([0, 1, 0]) hd_placed(); }
+    else if (part == "eng_grip") intersection() { rail(); translate([0, 1, 0]) grip_placed(); }
+    else if (part == "assembly_wand") { color("Orange") wand(); color("DimGray") hd_placed(); }
     else if (part == "assembly_head") {
         color("Orange") head();
         translate([0, 0, LH]) { color("SlateGray") base(); color("DimGray") grip_placed(); }

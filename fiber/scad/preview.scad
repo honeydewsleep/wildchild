@@ -20,4 +20,7 @@ if (which == "assembly") halfcut() {
     translate([0, 0, 134]) color("Silver")
         { import("../stl/base.stl", convexity = 10);
           color("DimGray") multmatrix([[0,1,0,0],[0,0,1,-18],[1,0,0,0],[0,0,0,1]]) import("../stl/top_handle.stl", convexity = 10); }
+} else if (which == "assembly_wand") halfcut() {
+    color("Orange") import(str("../stl/", asm, ".stl"), convexity = 10);
+    color("DimGray") multmatrix([[0,1,0,0],[0,0,1,-20],[1,0,0,84],[0,0,0,1]]) import("../stl/handle_hd.stl", convexity = 10);
 } else halfcut() color("Orange") import(str("../stl/", which, ".stl"), convexity = 10);
