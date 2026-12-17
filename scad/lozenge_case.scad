@@ -1,0 +1,140 @@
+// ---------------------------------------------------------------------------
+// Lozenge case — a fork of tictac_case.scad built around the tablets
+//
+// Holds 8 round lozenges (12 mm x 4.7 mm) in a 2 x 4 grid and does not rattle.
+// Same hinge, same rolled exterior, same thumb divot, same hardware-free snap
+// rim — all of that is included from tictac_case.scad, not copied, so a fix
+// there lands here too.  What this file adds is the inside:
+//
+//   * a lattice of posts.  Each tablet sits in the gap between four of them,
+//     so the "walls" between tablets are just columns and a fingertip can get
+//     at every one.
+//   * a leaf spring under each tablet.  The floor is dished out beneath it and
+//     a thin strip bridges the dish; the tablet rests on the strip and the lid
+//     presses it 0.2 mm into it.  Nothing is loose, so nothing rattles, and
+//     the spring adds no height at all — it lives inside the floor.
+//
+// Everything is driven by the tablet size.  Change tab_d / tab_h / the grid
+// and the case redraws itself around them.
+//
+//   ./render.sh stl     -> stl/lozenge_case.stl
+// ---------------------------------------------------------------------------
+
+/* [Tablets] */
+tab_d       = 12.0;     // diameter
+tab_h       =  4.7;     // height at the highest point
+tab_cols    = 2;        // across the width
+tab_rows    = 4;        // along the length
+tab_gap     =  0.5;     // between neighbouring tablets
+tab_clr     =  0.20;    // tablet <-> post, radial
+tab_preload =  0.20;    // how far the lid presses each tablet into its spring.
+                        // Covers tablets that run a little thin.
+
+/* [Leaf spring] — all multiples of a 0.2 mm layer */
+strip_t     =  0.4;     // spring thickness (two layers)
+strip_w     =  1.8;     // spring width
+strip_room  =  0.4;     // air under the spring: its travel, and its hard stop
+loz_skin    =  0.8;     // floor left under the dish
+loz_strips  = true;     // false = dishes only (used by the fit check)
+
+// --- derived, and they have to be worked out BEFORE the include: an override
+// is evaluated where the variable was first assigned, i.e. at the top of
+// tictac_case.scad, so it can only use names that already exist by then.
+loz_keep   = 3.05;                              // rim zone: lip_x + lip_t + lip_clr
+loz_edge   = loz_keep + tab_clr + tab_d/2;      // tablet centre, in from the outline
+loz_pitch  = tab_d + tab_gap;
+loz_wid    = 2*loz_edge + (tab_cols - 1)*loz_pitch;
+loz_len    = 2*loz_edge + (tab_rows - 1)*loz_pitch;
+loz_floor  = loz_skin + strip_room + strip_t;   // the floor that holds the springs
+loz_lid    = 1.40;                              // the plain floor of the other half
+loz_half_h = (loz_floor + loz_lid + tab_h - tab_preload) / 2;
+loz_post_r = loz_pitch/sqrt(2) - tab_d/2 - tab_clr;
+
+include <tictac_case.scad>
+
+// --- overrides ---------------------------------------------------------------
+closure      = "snap";          // magnet bosses would land in the pockets
+case_wid     = loz_wid;         // 31.0
+case_len     = loz_len;         // 56.0
+half_h       = loz_half_h;      // 3.75 -> 7.5 mm closed
+corner_r     = loz_edge;        // corner arcs concentric with the corner tablets
+floor_pin    = loz_floor;       // the pin half is the tray the tablets sit in
+floor_barrel = loz_lid;
+edge_r       = 7.107 * loz_half_h / 7.6;    // the original's roll, scaled to
+edge_tan     = 5.42  * loz_half_h / 7.6;    // this height like everything else
+bead_run     = 8.0;
+bead_inset   = 2.3;
+
+assert(abs(loz_keep - (lip_x + lip_t + lip_clr)) < 0.001,
+       "loz_keep must equal lip_x + lip_t + lip_clr");
+assert(loz_post_r >= 1.2, "tab_gap too small: the posts would be too thin to print");
+assert(strip_room >= tab_preload + 0.15, "spring would bottom out on a tall tablet");
+
+function tab_xy() = [ for (i = [0 : tab_cols-1], j = [0 : tab_rows-1])
+                        [loz_edge + i*loz_pitch, loz_edge + j*loz_pitch] ];
+
+// the lattice of posts: one at every corner of every tablet's cell.  Those on
+// the outside of the grid land half in the wall and are trimmed to the cavity.
+module loz_posts()
+    intersection() {
+        for (i = [0 : tab_cols], j = [0 : tab_rows])
+            translate([loz_edge + (i - 0.5)*loz_pitch,
+                       loz_edge + (j - 0.5)*loz_pitch, loz_floor - 0.01])
+                cylinder(r = loz_post_r, h = half_h - loz_floor + 0.01, $fn = 64);
+        translate([0, 0, loz_floor - 0.02]) linear_extrude(half_h)
+            offset(r = -(wall - 0.2)) plan();
+    }
+
+// the dish under each tablet
+module loz_dishes()
+    for (c = tab_xy())
+        translate([c[0], c[1], loz_skin])
+            cylinder(d = tab_d, h = loz_floor - loz_skin + 0.01, $fn = 96);
+
+// ...and the strip that bridges it.  Printed as a plain two-layer bridge,
+// anchored in the floor at both ends.
+module loz_springs()
+    if (loz_strips)
+        for (c = tab_xy())
+            translate([c[0] - tab_d/2 - 0.6, c[1] - strip_w/2, loz_floor - strip_t])
+                cube([tab_d + 1.2, strip_w, strip_t]);
+
+module tray_add(kind)  { if (kind == "pin") loz_posts(); }
+module tray_cut(kind)  { if (kind == "pin") loz_dishes(); }
+module tray_last(kind) { if (kind == "pin") loz_springs(); }
+
+// --- a stand-in tablet, for pictures and for the fit check -------------------
+tab_band = 1.5;                                   // guess at the straight edge
+module tablet() {
+    c = (tab_h - tab_band)/2;                     // dome height
+    R = (pow(tab_d/2, 2) + c*c) / (2*c);          // dome radius
+    intersection() {
+        cylinder(d = tab_d, h = tab_h, $fn = 48);
+        translate([0, 0, tab_h - R]) sphere(r = R, $fn = 72);
+        translate([0, 0, R])         sphere(r = R, $fn = 72);
+    }
+}
+// tablets where they sit in the open tray (pin half, mirrored into place),
+// pushed `sink` into their springs
+module tablets(sink = 0)
+    translate([2*hinge_ax, 0, 0]) mirror([1, 0, 0])
+        for (c = tab_xy()) translate([c[0], c[1], loz_floor - sink]) tablet();
+
+if (part == "loaded") { case_flat(); color("white") tablets(); }
+if (part == "loaded_section")
+    difference() {
+        union() { case_closed(); tablets(tab_preload); }
+        translate([-10, -1, -1]) cube([2*hinge_ax + 20, loz_edge + 1, 2*half_h + 4]);
+    }
+
+// fit check: must render EMPTY.  With the lid shut and every tablet pressed
+// tab_preload into its spring, a tablet may touch nothing but that spring —
+// run with loz_strips=false so the springs themselves are out of the picture.
+if (part == "tabclear")
+    intersection() { case_closed(); tablets(tab_preload); }
+
+// fit check: must render NON-EMPTY.  The same tablets resting on their springs
+// undeflected must stand proud of the lid by tab_preload, or nothing is being
+// held and they are free to rattle.
+if (part == "tabhold")
+    intersection() { fold_shut() tray("barrel"); tablets(0); }

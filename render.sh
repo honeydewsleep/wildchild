@@ -55,6 +55,7 @@ if [[ "$mode" == "stl" || "$mode" == "all" ]]; then
     # pocket clamshell case (standalone — see TICTAC_CASE.md)
     stl tictac_case          tictac_case.scad part case
     stl tictac_case_snap     tictac_case.scad closure snap    # no hardware
+    stl lozenge_case         lozenge_case.scad part case      # 8 x 12 mm tablets
 fi
 
 if [[ "$mode" == "check" || "$mode" == "all" ]]; then
@@ -94,6 +95,19 @@ if [[ "$mode" == "check" || "$mode" == "all" ]]; then
     echo "== fit check: tictac SNAP bead has something to snap over (must be NON-empty)"
     openscad -o /tmp/fit_tts_snapfit.stl -D 'closure="snap"' -D 'part="snapfit"' \
         scad/tictac_case.scad 2>&1 | grep -iE 'empty|warning|error' || true
+    for m in collide shut; do
+        echo "== fit check: lozenge $m (must be EMPTY)"
+        openscad -o "/tmp/fit_loz_$m.stl" -D "part=\"$m\"" scad/lozenge_case.scad 2>&1 \
+            | grep -iE 'empty|warning|error' || true
+    done
+    for m in engage snapfit tabhold; do
+        echo "== fit check: lozenge $m (must be NON-empty)"
+        openscad -o "/tmp/fit_loz_$m.stl" -D "part=\"$m\"" scad/lozenge_case.scad 2>&1 \
+            | grep -iE 'empty|warning|error' || true
+    done
+    echo "== fit check: lozenge tablets touch nothing but their springs (must be EMPTY)"
+    openscad -o /tmp/fit_loz_tabclear.stl -D 'part="tabclear"' -D 'loz_strips=false' \
+        scad/lozenge_case.scad 2>&1 | grep -iE 'empty|warning|error' || true
 fi
 
 if [[ "$mode" == "png" || "$mode" == "all" ]]; then
@@ -109,5 +123,8 @@ if [[ "$mode" == "png" || "$mode" == "all" ]]; then
     pngv tictac_closed     tictac_case.scad part closed  "62,0,205"
     pngv tictac_section    tictac_case.scad part section "90,0,0"  ortho
     pngv tictac_snap       tictac_case.scad closure snap "58,0,22"
+    pngv lozenge_flat      lozenge_case.scad part case   "58,0,22"
+    pngv lozenge_loaded    lozenge_case.scad part loaded "58,0,22"
+    pngv lozenge_closed    lozenge_case.scad part closed "62,0,205"
 fi
 echo "done."
