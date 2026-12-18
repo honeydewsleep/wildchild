@@ -503,6 +503,34 @@ module fit_hd() intersection() {
 }
 
 // =====================================================================
+// HEAD_BASKET - the finger-basket front end as a screw-on head for the
+// threaded base (use INSTEAD of funnel + stage, or of "head").
+// Same mouth, slots and basket as the one-piece "wand" with w_basket.
+// =====================================================================
+LHB = 128;
+module head_basket() {
+    difference() {
+        rotate_extrude() polygon([
+            [w_mouth_r + 1.5, 0], [w_mouth_r + 5, 0], [w_mouth_r + 5, 8],
+            [Ro + head_band, 8 + Ro + head_band - w_mouth_r - 5],
+            [Ro + head_band, w_band_z1], [Ro, w_band_z1 + head_band],
+            [Ro, LHB], [R, LHB], [R, 8 + R - w_mouth_r],
+            [w_mouth_r, 8], [w_mouth_r, 1.5]]);
+        for (i = [0:5]) rotate([0, 0, 30 + i * 60])
+            translate([R, 0, w_slot_z0]) rotate([0, 0, slot_ang])
+                translate([-12, -3, 0]) cube([40, 6, w_slot_h]);
+    }
+    socket(LHB);
+    clip(LHB) {
+        for (i = [0:5]) {
+            fin(i * 60,      w_bz, w_orifice / 2 + 2.2);
+            fin(i * 60 + 30, w_bz, 26, root = 15);
+        }
+        for (i = [0:11]) fin(i * 30 + 15, w_bz, 48, root = 12);
+    }
+}
+
+// =====================================================================
 module stage(name) {
     if (name == "stage_fingers") stage_fingers();
     if (name == "stage_grid")    stage_grid();
@@ -520,6 +548,7 @@ module show() {
     else if (part == "cuff_test") cuff_test();
     else if (part == "top_handle") top_handle();
     else if (part == "head") head();
+    else if (part == "head_basket") head_basket();
     else if (part == "wand") wand();
     else if (part == "handle_hd") handle_hd();
     else if (part == "fit_hd") fit_hd();

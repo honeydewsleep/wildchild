@@ -22,6 +22,7 @@ Modular stack, every joint is the same screw thread (same 45° profile and
 | `stl/wand_*_basket.stl` | One-piece wand with NO bars across the bore (`-D w_basket=true`): 24 free-tipped fingers form a slotted cone with a Ø22 centre opening. Built after bars meeting at the centre packed with fiber; aims to strip a clump from the outside in. Untested. |
 | `stl/handle_hd.stl` | Heavy-duty handle for the one-piece wand only: 8 mm deep dovetail, four M5x35 bolts (two through the rail, one at each end). Prints on its side. |
 | `stl/head.stl` | Funnel + stage in one, use INSTEAD of funnel + stage: Ø110 mouth, six bleed slots, two layers of six full-span spokes + twelve wall fingers. 152 mm tall. |
+| `stl/head_basket.stl` | Screw-on head with the finger basket (Ø90 mouth, six slots, 24 free-tipped fingers, Ø22 centre opening). For the threaded base; use INSTEAD of funnel + stage or `head`. 146 mm tall. |
 | `stl/stage_fingers.stl` | A: two crosses of full-span spokes meeting on the axis + short wall fingers. Largest straight-through hole Ø16. |
 | `stl/stage_grid.stl` | B: two layers of wall-to-wall tent bars, 26 mm pitch. Largest hole Ø21. |
 | `stl/stage_grid_fine.stl` | B-fine: same, 18 mm pitch. Largest hole Ø13. |
