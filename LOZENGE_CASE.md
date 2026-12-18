@@ -53,7 +53,7 @@ skin, 1.0 of air, 0.4 of spring — and the case is 7.9 mm thick.
 | Force per tablet | ≈ 0.6 N from bending, nearer 1 N once the strip is also in tension |
 | Strain at 0.6 mm | 1.2 % |
 | Hard stop | 1.0 mm — the dish floor |
-| Load on the latches | ≈ 5–8 N in total, about a third of what they hold |
+| Load on the latches | ≈ 5–8 N in total, a fifth to a third of the 24 N they hold |
 
 All of those thicknesses are whole 0.2 mm layers on purpose.
 
@@ -120,10 +120,11 @@ Print **as exported** — open flat, both cavities up. No supports.
 - 0.2 mm layers. The spring is exactly two layers, so other layer heights
   change its stiffness: at 0.16 it comes out 0.32 or 0.48.
 - The four spring strips are **bridges**, 24.5 mm long, and the two latch
-  beams are bridges of 12.5–14 mm. They are the parts of this print that
+  beams are bridges of 18 mm. They are the parts of this print that
   depend on bridging quality. A slightly saggy underside is fine — there is a
   millimetre below the springs — but if your printer strings bridges badly,
-  slow the bridge speed and turn the fan up.
+  slow the bridge speed and turn the fan up. After printing, press each latch
+  beam sideways with a fingernail: it should move and spring back.
 - **Print the latch test piece first:** `part="latch_test"`, one end of the
   case, about ten minutes. See the tic tac notes for how to read it.
 - **PETG is the better material here.** PLA creeps under a load it holds for
@@ -145,7 +146,8 @@ the case redraws itself around them:
 | `tab_clr` | tablet-to-post clearance (0.20) |
 | `tab_preload` | how far the lid presses each tablet into its spring (0.60) |
 | `strip_w`, `strip_t` | spring width and thickness. Width is the safe one to change: force goes up with it, strain does not |
-| `latch_d` | how far the latches engage (0.25). Sets how hard it is to open |
+| `latch_f` | side force of each latch beam, N (6.5). Sets how hard it is to open and changes nothing else |
+| `latch_d` | how far the latches engage (0.40) |
 | `scoop_flat` | length of the thumb nick's flat. The nick is 32 % of the case length here, 17.9 mm |
 | `loz_hinge` | `"barrel"` or `"flush"` |
 
@@ -153,24 +155,50 @@ If a tablet still ticks, widen `strip_w` first. If the lid is hard to shut
 with all eight in, narrow it. `tab_preload` can go up to about 0.7 before the
 springs are overstrained, and the latches have to hold whatever the springs
 push with, so strengthen the two together: +1 mm of `strip_w` wants about
-+0.05 of `latch_d`.
++1 N of `latch_f`.
 
-## Opening it
+## Opening it, and keeping it shut
 
 The thumb nick is 17.9 mm long here against 14.3 mm on the tic tac case — the
 same share of the length, a little more. The latches are at the two ends,
 halfway between the hinge and the nick, so the thumb has two-to-one leverage
-over them, and the springs are pushing the lid the same way. It should take
-about 5–8 N at the nick, where the first version could not be opened without
-a tool. Why that was, and how the latch works now, is in the
+over them, and the springs are pushing the lid the same way.
+
+| | |
+|---|---|
+| Beam | 18 long × 0.9 thick × 2.7 tall, fixed at both ends |
+| Catch depth | 0.40 mm |
+| Side force to bow one beam that far | 6.5 N |
+| Pull to pop one latch | ≈ 12 N, so 24 N for the pair |
+| Less what the springs already supply | ≈ 5–8 N |
+| At the thumb | **≈ 8–10 N** |
+| Peak strain in the beam | 1.3 % |
+
+Both earlier versions of this latch were printed. The first could not be
+opened without a tool; the second would not stay shut, and on this case that
+is worse than on the tic tac one because the springs are trying to open it the
+whole time. Its catch was 0.25 mm deep on a lip one layer tall; a printer
+rounds most of that away, and what is left would hold less than the springs
+push.
+This one is 0.40 mm deep on 45° faces, on a beam half as long again — it runs
+2.75 mm into the corner at each end, because the straight part of this case's
+end is only 12.5 mm. The catch is a little shallower than the tic tac case's
+0.45 because the tray is only 1.75 mm deep; the beam is thicker to make up the
+force. The full story is in the
 [tic tac notes](TICTAC_CASE.md#how-the-snap-one-works).
+
+Each beam is centred on the gap between the two columns of tablets, so it bows
+into that gap and not into a tablet.
 
 ## Checks
 
 `./render.sh check` runs these alongside the others:
 
-- `collide`, `shut`, `latchroom` — **empty**; `engage`, `snapfit` —
-  **non-empty**. The same five hinge and latch checks as the tic tac case.
+- `collide`, `shut`, `latchroom` — **empty**; `engage`, `snapfit`,
+  `latchhold` — **non-empty**. The same six hinge and latch checks as the tic
+  tac case.
+- `latchbow` — **empty**. Each latch beam, bowed the way it is at the moment
+  it lets go, must not reach a tablet.
 - `tabclear` — **empty**. With the lid shut and every tablet pressed
   `tab_preload` into its spring, a tablet may touch nothing else: not a post,
   not the wall, not the snap tongue. Run with `loz_strips=false`.
@@ -190,12 +218,14 @@ its swing: 0.199 mm at every station.
 
 ## Not verified
 
-The first version of this case was printed, and it was wrong in two ways that
-no geometry check could show: the latch could not be opened and the springs
-did not hold. Both are redesigned here from that result. This version has not
-been printed. Its latch and spring forces are calculated from real beams this
-time rather than assumed, but they are still calculated — the latch test piece
-is there so that finding out costs ten minutes rather than a whole case.
+Two versions of this case have been printed. The first could not be opened and
+its springs did not hold; the second would not stay shut. Each passed every
+geometry check it had, and each failed on something a geometry check cannot
+see — first a force, then how much of a 0.25 mm feature survives a 0.4 mm
+nozzle. This version has not been printed. Its forces are calculated from real
+beams and its catch is sized to be well clear of what a printer rounds off,
+but both of those are still reasoning, not a result — the latch test piece is
+there so that finding out costs ten minutes rather than a whole case.
 
 The flush hinge adds a third. It has more print-in-place surface than the
 barrel hinge — four 0.3 mm gaps between fingers, each the full 7.9 mm tall —

@@ -87,11 +87,20 @@ hinge        = loz_hinge;
 flush_d      = loz_fd;
 flush_gap    = loz_fgap;
 lip_hinge_keepout = (loz_hinge == "flush") ? 7.4 : 7.0;
-latch_d      = 0.25;            // a touch more than the tic tac case: here the
-                                // springs are pushing the lid open all the time
+// The latch.  This tray is only 1.75 deep, so everything about the bead is a
+// little smaller than on the tic tac case; the beam is thicker to make up the
+// force, because here the springs are pushing the lid open all the time.
+lip_h        = 1.38;            // tongue height: as tall as the tray allows
+latch_d      = 0.40;
+latch_t      = 0.90;
+latch_f      = 6.5;
+latch_z0     = 0.20;
+latch_flat   = 0.05;
+latch_air    = 0.70;
+latch_x      = loz_edge + loz_pitch/2;  // centred between the two columns, so
+                                        // the beam bows into the gap between
+                                        // tablets and not into a tablet
 latch_guard  = false;           // the tablets cannot wander behind the beam
-lip_h        = 1.30;            // a shorter tongue: this tray is only 1.75 deep
-latch_z      = 0.65;            // ...so the latch bead sits lower on it
 // A longer nick for a longer, slimmer case: 32 % of the length, against the
 // 14.3 mm (29 %) it is on the 50 mm tic tac case.
 scoop_flat   = 0.32*loz_len - 4.24;
@@ -188,5 +197,10 @@ if (part == "tabsweep")
 // fit check: must render NON-EMPTY.  The same tablets resting on their springs
 // undeflected must stand proud of the lid by tab_preload, or nothing is being
 // held and they are free to rattle.
+// fit check: must render EMPTY.  As a latch lets go its beam bows into the
+// tray; bowed as far as it ever goes, it must not reach a tablet.
+if (part == "latchbow")
+    intersection() { tablets(tab_preload); fold_shut() latch_bowed(latch_d + 0.10); }
+
 if (part == "tabhold")
     intersection() { fold_shut() tray("barrel"); tablets(0); }

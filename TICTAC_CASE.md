@@ -86,43 +86,67 @@ outside — 50 × 35 × 11 mm either way.
 
 ### How the snap one works
 
-Two latches, one in the middle of each short end. At each, a 14 mm stretch of
+Two latches, one in the middle of each short end. At each, an 18 mm stretch of
 the lid's rim is cut free of the wall beneath it, so it is held only at its
-two ends: a small beam, printed as a bridge. A bead at its middle drops into a
-groove in the base. To open or close, the beam bows 0.2 mm out of the way.
+two ends: a small beam, printed as a bridge. A wedge-shaped bead at its middle
+hooks under a lip in the base wall. To open or close, the beam bows 0.45 mm out
+of the way.
 
-That beam is the whole point. It is a real spring with a stiffness you can
-calculate — 17 N/mm sideways — so the force to open is a number, not a hope:
+![section through a latch](preview/latch_section.png)
+![the beam and its bead](preview/latch_detail.png)
+
+That beam is a real spring, so the force to open is a number that follows from
+its dimensions:
 
 | | |
 |---|---|
-| Side force to bow one beam 0.20 mm | 3.4 N |
-| Pull to pop one latch (45° ramp) | ≈ 6–9 N, depending on how rough the print is |
-| At the thumb | **≈ 6–9 N**, about what the magnet version takes |
-| Peak strain in the beam | 1.0 %, and only while it is passing |
+| Beam | 18 long × 0.8 thick × 2.9 tall, fixed at both ends |
+| Catch depth | 0.45 mm |
+| Side force to bow one beam that far | 5.5 N |
+| Pull to pop one latch (45° ramp) | ≈ 10 N |
+| At the thumb | **≈ 8–12 N**, about what the magnet version takes |
+| Peak strain in the beam | 1.3 %, and only while it is passing |
 
 The latches sit halfway between the hinge and the thumb nick, so the thumb has
 two-to-one leverage over them: it supplies about half their combined pull.
 
 The rim still interlocks all the way round — the lid's rim has a tongue that
-drops into a recess in the base — but that is alignment only now, with 0.25 mm
-of clearance, and holds nothing.
+drops into a recess in the base — but that is alignment only, with 0.25 mm of
+clearance, and holds nothing.
 
-**What was wrong with the first version.** It put a snap bead on that tongue
-and counted on the case wall bowing outward to let it past. I worked that out
-as a long beam, 17–32 mm between corners, at 0.1–1 % strain. It is not a long
-beam. The wall is joined to the floor along its whole length, a millimetre or
-three below the bead, so what actually has to bend is a stub that short: about
-110 N per millimetre of bead on this case, and over 1600 on the shallower
-lozenge case. The "snap" was two rigid parts being forced past each other,
-which is why it was hard to open here and impossible there. The tongue also
-had only 0.15 mm of clearance round three sides, which printed as a friction
-fit on top.
+**This is the third attempt, and both earlier ones were printed.**
 
-**Wear.** A bead that is forced wears fast; one that rides on a spring does
-not, because the spring gives instead of the surface. What changes with use is
-the beam relaxing slightly. If it loosens, `latch_d` puts it back, and the test
-piece below means you can find the right number in ten minutes.
+1. *A bead on the tongue, no spring.* Could barely be opened. It counted on the
+   case wall bowing outward to let the bead past, worked out as a long beam.
+   The wall is joined to the floor a millimetre or three below the bead, so
+   what actually has to bend is a stub that short: two rigid parts being forced
+   past each other.
+2. *Sprung beams, but a 0.20 mm catch.* Would not stay shut. The spring was
+   right and the catch was not: it engaged by 0.20 mm, and the lip it caught on
+   was one or two layers tall. A nozzle rounds every edge by about that much
+   and a slicer has two layers to draw the whole thing with, so most of the
+   catch was probably not there on the print. (That is the explanation that
+   fits; I have not measured a printed one.) The beam was also only 14 mm long, which
+   is why the catch was that shallow — a deeper one would have overstrained it.
+
+What changed for this one:
+
+- The catch is 0.45 mm deep, and both faces of it are 45° ramps several layers
+  tall, backed by solid wall. Nothing about it is a feather edge.
+- The beam is 18 mm, running a little into the corners at each end. Strain
+  goes with catch depth over length squared, so the extra length is what pays
+  for the deeper catch.
+- Where the bead catches, the base wall is padded out to 0.10 mm from the
+  beam. Before, the catch depth depended on the 0.25 mm loose fit of the
+  tongue, and lost whatever the print added to it.
+
+**Wear.** The holding faces are ramps riding on a spring, so they give rather
+than grind. What changes with use is the beam relaxing slightly; a deeper catch
+has more to lose before that matters.
+
+**Tuning.** `latch_f` is the side force of each beam, in newtons. It changes
+only how tall the beam is — not the catch depth and not the strain — so it can
+be moved freely: 4 for a lighter close, 7 for a firmer one.
 
 To stop loose contents jamming a latch, a low rib in the base stands just
 behind each beam.
@@ -160,11 +184,14 @@ supports.
   each other. A drop of CA once you're sure; they sit 0.2 mm below the rim so
   the shells still meet face to face.
 - **`tictac_case_snap.stl` — nothing to add**, it is done when it comes off
-  the bed. The two latch beams are bridges, 14 mm long.
+  the bed. The two latch beams are bridges, 18 mm long, with 0.8 mm of air
+  under them. After printing, press each one sideways with a fingernail: it
+  should move and spring back. If it does not, the bridge has sagged onto the
+  floor of its slot and the latch will not work — more fan, slower bridges.
 - **Print the test piece first.** `part="latch_test"` is one end of the case
   on its own — both halves, one latch, about ten minutes. Press them together
-  and pull them apart. Too stiff: lower `latch_d` (0.20) by 0.05. Too easy:
-  raise it by 0.05. Each step is roughly a quarter of the force.
+  and pull them apart; it should click in and take a firm pull, about a
+  kilogram, to come apart. Too stiff or too easy: change `latch_f` (5.5).
 - Work the hinge loose with a fingernail before the first full close.
 
 ## Parameters
@@ -182,8 +209,9 @@ touching:
 | `scoop` | set `false` to drop the thumb divot |
 | `closure` | `"magnet"` or `"snap"` |
 | `hinge` | `"barrel"` (the original's) or `"flush"` (hidden in the spine). The flush hinge is built and checked on the [lozenge case](LOZENGE_CASE.md) only — not yet on this one |
-| `latch_d` | how far the latch bead engages (0.20). The one number that sets how hard it is to open |
-| `latch_k` | stiffness of each latch beam, N/mm (17). Sets the beam's height; leave it unless the beam will not fit |
+| `latch_f` | side force of each latch beam, N (5.5). **The one to tune**: it sets how hard the case is to open and changes nothing else |
+| `latch_d` | how far the latch bead engages (0.45). Deeper needs a longer beam; the file refuses a combination that overstrains it |
+| `latch_E` | stiffness of the plastic, MPa (3000, PLA). Set 2000 for PETG and the beam is made taller to give the same force |
 
 Raising `half_h` to 6.0 gives a 12 mm case with a deeper box; the exterior roll
 does not rescale automatically, so nudge `edge_r`/`edge_tan` by the same ratio
@@ -224,21 +252,23 @@ original station for station: 0.199 mm through the barrel, and a 0.044 mm
 pinch where the two rim corners pass each other at ~170°, which is inherent to
 the 0.50 mm gap between the halves and is present on the original too.
 
-With `closure="snap"` the same three run again, plus one more that is the only
-real test of the latch:
+With `closure="snap"` the same three run again, plus three that test the
+latch:
 
 - `part="snapfit"` — **non-empty**: intersects the closed case against a base
   built *without* its latch grooves, so what survives is exactly the material
-  the beads have to ride over. If a bead were missing, too shallow, or at the
-  wrong depth, the other three would all still pass and this would come up
-  empty.
+  the beads have to ride over. Measured, it is 0.45 mm deep.
+- `part="latchhold"` — **non-empty**: lifts the lid 0.25 mm with the beams left
+  where they are. The beads must already be biting into the base, i.e. the
+  case cannot open unless the beams move.
 - `part="latchroom"` — **empty**: each latch beam, pushed inward far enough for
-  its bead to clear the groove, must hit nothing. If this is not empty the
-  latch cannot release however hard it is pulled — which is a fair description
-  of the first version, and is exactly what none of the other checks ask.
+  its bead to clear, must hit nothing. If this is not empty the latch cannot
+  release however hard it is pulled.
 
-What no check here can tell you is the force. That is calculated from the beam,
-and the printer has the last word — hence the test piece.
+What no check here can tell you is the force, or how much of a small feature
+survives the nozzle — which is what the second version got wrong while passing
+every check it had. The force is calculated from the beam and the printer has
+the last word; hence the test piece.
 
 Other parts for inspection: `left`, `right`, `closed`, `section`, `latch`
 (the rim band on its own).
