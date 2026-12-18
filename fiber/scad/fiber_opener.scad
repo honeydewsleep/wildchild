@@ -378,8 +378,15 @@ w_band_z1 = w_slot_z0 + w_slot_h + 4;
 //   w_layers = 3, w_n = 6 : original, 6 + 6 + 12 spokes, layers nested 22-37 mm apart (CLOGGED in test)
 //   w_layers = 2, w_n = 6 : "2layer" - 6 + 6 spokes, layers 59 mm apart
 //   w_layers = 2, w_n = 4 : "open"   - 4 + 4 spokes, layers 59 mm apart
+//   w_basket = true       : "basket" - no bars cross the bore. 24 free-tipped fingers lean
+//                           in to form a slotted cone with a central orifice (w_orifice).
+//                           The clump sits in the cone; air through the slots strips its
+//                           outside; the core is drawn out through the orifice as a strand.
 w_layers = 3;
 w_n      = 6;                   // spokes per layer (and number of bleed slots)
+w_basket = false;
+w_orifice = 22;                 // clear centre opening of the basket
+w_bz = w_slot_z0 + w_slot_h + 3;   // basket fingers start above the slots
 w_l1 = 30;                      // layer 1, between the slots
 w_l2 = w_layers == 3 ? w_slot_z0 + w_slot_h + 3 : 89;   // layer 2, clocked half a pitch
 w_l3 = w_l2 + 22;               // layer 3 (only if w_layers == 3): 12 spokes, clocked 15
@@ -428,14 +435,22 @@ module wand() {
     intersection() {
         cylinder(r = Rb - 0.6, h = w_top);
         union() {
-            for (i = [0:w_n - 1]) {
-                fin(i * 360 / w_n,             w_l1, 0, rtip = 3.5, sfn = 24);
-                fin(i * 360 / w_n + 180 / w_n, w_l2, 0, rtip = 3.5, sfn = 24);
-            }
-            hub_plug(w_l1); hub_plug(w_l2);
-            if (w_layers == 3) {
-                for (i = [0:11]) fin(i * 30 + 15, w_l3, 0, rtip = 3.5, sfn = 24);
-                hub_plug(w_l3);
+            if (w_basket) {
+                for (i = [0:5]) {
+                    fin(i * 60,      w_bz, w_orifice / 2 + 2.2);       // long: define the orifice
+                    fin(i * 60 + 30, w_bz, 26, root = 15);             // medium
+                }
+                for (i = [0:11]) fin(i * 30 + 15, w_bz, 48, root = 12); // short
+            } else {
+                for (i = [0:w_n - 1]) {
+                    fin(i * 360 / w_n,             w_l1, 0, rtip = 3.5, sfn = 24);
+                    fin(i * 360 / w_n + 180 / w_n, w_l2, 0, rtip = 3.5, sfn = 24);
+                }
+                hub_plug(w_l1); hub_plug(w_l2);
+                if (w_layers == 3) {
+                    for (i = [0:11]) fin(i * 30 + 15, w_l3, 0, rtip = 3.5, sfn = 24);
+                    hub_plug(w_l3);
+                }
             }
         }
     }
