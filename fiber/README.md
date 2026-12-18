@@ -17,6 +17,8 @@ Modular stack, every joint is the same screw thread (same 45° profile and
 | `stl/base_5in.stl`, `stl/cuff_test_5in.stl` | Same base and cuff test for a 5" hose (`-D hose_id=127`): cuff OD 126.6 tapering to 125.0. |
 | `stl/top_handle.stl` | Top carry handle (leaf-blower style). Prints lying on its side. Slides onto the base rail, locked by two M5x30 bolts + nuts. |
 | `stl/wand_4in.stl`, `stl/wand_5in.stl` | ONE-PIECE wand (no threads): Ø90 mouth, six bleed slots, three bar layers (6 + 6 + 12 full-span spokes, clocked 15°), handle rail and hose cuff. 236 / 226 mm tall, prints mouth-down. |
+| `stl/wand_*_2layer.stl` | One-piece wand, two layers of six spokes 59 mm apart (`-D w_layers=2`). Made after the three-layer wand clogged in testing. |
+| `stl/wand_*_open.stl` | Same with four spokes per layer and four wider slots (`-D w_layers=2 -D w_n=4`). |
 | `stl/handle_hd.stl` | Heavy-duty handle for the one-piece wand only: 8 mm deep dovetail, four M5x35 bolts (two through the rail, one at each end). Prints on its side. |
 | `stl/head.stl` | Funnel + stage in one, use INSTEAD of funnel + stage: Ø110 mouth, six bleed slots, two layers of six full-span spokes + twelve wall fingers. 152 mm tall. |
 | `stl/stage_fingers.stl` | A: two crosses of full-span spokes meeting on the axis + short wall fingers. Largest straight-through hole Ø16. |

@@ -374,10 +374,16 @@ module head() {
 w_mouth_r = 45;                 // Ø90 mouth
 w_slot_z0 = 34;  w_slot_h = 30; // six tangential bleed slots
 w_band_z1 = w_slot_z0 + w_slot_h + 4;
-w_l1 = 30;                      // layer 1: 6 spokes, between the slots
-w_l2 = w_slot_z0 + w_slot_h + 3;   // layer 2: 6 spokes, clocked 30
-w_l3 = w_l2 + 22;               // layer 3: 12 spokes, clocked 15
-w_top = w_l3 + 77;              // end of the straight body
+// Variants (override with -D):
+//   w_layers = 3, w_n = 6 : original, 6 + 6 + 12 spokes, layers nested 22-37 mm apart (CLOGGED in test)
+//   w_layers = 2, w_n = 6 : "2layer" - 6 + 6 spokes, layers 59 mm apart
+//   w_layers = 2, w_n = 4 : "open"   - 4 + 4 spokes, layers 59 mm apart
+w_layers = 3;
+w_n      = 6;                   // spokes per layer (and number of bleed slots)
+w_l1 = 30;                      // layer 1, between the slots
+w_l2 = w_layers == 3 ? w_slot_z0 + w_slot_h + 3 : 89;   // layer 2, clocked half a pitch
+w_l3 = w_l2 + 22;               // layer 3 (only if w_layers == 3): 12 spokes, clocked 15
+w_top = 166;                    // end of the straight body
 w_cone = max(10, (Rb - hose_id / 2) + 1);   // 45 deg reducer to the cuff
 hd_z0 = w_band_z1 + head_band + 10;         // handle saddle start (+4 mm nose in front)
 hd_h = 8;  hd_neck = 6;  hd_head = hd_neck + hd_h;
@@ -413,21 +419,24 @@ module wand() {
             [Rb, w_top], [cuff_r0, cuff_z], [cuff_r0 - 0.4, cuff_z], [cuff_r0 - 0.4, cuff_z + 0.4], [cuff_bore, cuff_z + 0.4],
             [R, w_top], [R, 8 + R - w_mouth_r],
             [w_mouth_r, 8], [w_mouth_r, 1.5]]);
-        for (i = [0:5]) rotate([0, 0, 30 + i * 60])
+        for (i = [0:w_n - 1]) rotate([0, 0, 180 / w_n + i * 360 / w_n])
             translate([R, 0, w_slot_z0]) rotate([0, 0, slot_ang])
-                translate([-12, -3, 0]) cube([40, 6, w_slot_h]);
+                translate([-12, -18 / w_n, 0]) cube([40, 36 / w_n, w_slot_h]);
     }
     cuff(cuff_z);
     hd_rail();
     intersection() {
         cylinder(r = Rb - 0.6, h = w_top);
         union() {
-            for (i = [0:5]) {
-                fin(i * 60,      w_l1, 0, rtip = 3.5, sfn = 24);
-                fin(i * 60 + 30, w_l2, 0, rtip = 3.5, sfn = 24);
+            for (i = [0:w_n - 1]) {
+                fin(i * 360 / w_n,             w_l1, 0, rtip = 3.5, sfn = 24);
+                fin(i * 360 / w_n + 180 / w_n, w_l2, 0, rtip = 3.5, sfn = 24);
             }
-            for (i = [0:11]) fin(i * 30 + 15, w_l3, 0, rtip = 3.5, sfn = 24);
-            for (z0 = [w_l1, w_l2, w_l3]) hub_plug(z0);
+            hub_plug(w_l1); hub_plug(w_l2);
+            if (w_layers == 3) {
+                for (i = [0:11]) fin(i * 30 + 15, w_l3, 0, rtip = 3.5, sfn = 24);
+                hub_plug(w_l3);
+            }
         }
     }
 }
