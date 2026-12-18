@@ -79,38 +79,53 @@ outside — 50 × 35 × 11 mm either way.
 |---|---|---|
 | STL | `tictac_case.stl` | `tictac_case_snap.stl` |
 | Hardware | 4 × Ø6 × 3 mm discs | **none** |
-| Holds by | magnets meeting at the rim | interlocking rim + snap bead |
-| Material | 7.59 cm³ | 7.20 cm³ |
+| Holds by | magnets meeting at the rim | two sprung latches, one at each end |
+| Material | 7.7 cm³ | 7.5 cm³ |
 
 ![snap](preview/tictac_snap.png)
 
 ### How the snap one works
 
-A normal cantilever snap hook cannot be built in a case this shallow. There is
-only about 3 mm of depth to put a beam in, and deflecting a 1.1 mm tab the
-0.3 mm it needs to hold works out at 5–13 % bending strain; PLA lets go
-somewhere around 2–3 %. A hook here would print, close once, and shear off.
+Two latches, one in the middle of each short end. At each, a 14 mm stretch of
+the lid's rim is cut free of the wall beneath it, so it is held only at its
+two ends: a small beam, printed as a bridge. A bead at its middle drops into a
+groove in the base. To open or close, the beam bows 0.2 mm out of the way.
 
-So the flexing member is a long run of the case **wall** instead. The two rims
-interlock rather than butting: the inner part of one rim stands proud by
-1.6 mm and drops into a matching recess in the other, running round all three
-free sides and stopping short of the hinge. A bead on the tongue makes the
-facing wall bow outward by 0.30 mm as it passes, then drops into a groove. The
-span doing the bending is 17–32 mm, which puts it at **0.1–1.0 % strain** —
-well inside what the material tolerates, and it can be opened and shut
-indefinitely.
+That beam is the whole point. It is a real spring with a stiffness you can
+calculate — 17 N/mm sideways — so the force to open is a number, not a hope:
 
-The bead only runs where the wall can actually bow: the two short ends across
-their straight middles, and two stretches of the free edge clear of both the
-corners and the divot. A bead in a corner has nothing to give. Total engaged
-length is about 44 mm, in four runs.
+| | |
+|---|---|
+| Side force to bow one beam 0.20 mm | 3.4 N |
+| Pull to pop one latch (45° ramp) | ≈ 6–9 N, depending on how rough the print is |
+| At the thumb | **≈ 6–9 N**, about what the magnet version takes |
+| Peak strain in the beam | 1.0 %, and only while it is passing |
 
-The tongue sits 1.90 mm in from the outer face rather than in the middle of
-the wall, which is set by the divot: it cuts 0.99 mm deep, and this leaves
-0.91 mm of wall in front of it. That is what lets the tongue run unbroken past
-the divot instead of stopping either side of it.
+The latches sit halfway between the hinge and the thumb nick, so the thumb has
+two-to-one leverage over them: it supplies about half their combined pull.
 
-To open it, put a nail in the divot and lift — the same as before, just firmer.
+The rim still interlocks all the way round — the lid's rim has a tongue that
+drops into a recess in the base — but that is alignment only now, with 0.25 mm
+of clearance, and holds nothing.
+
+**What was wrong with the first version.** It put a snap bead on that tongue
+and counted on the case wall bowing outward to let it past. I worked that out
+as a long beam, 17–32 mm between corners, at 0.1–1 % strain. It is not a long
+beam. The wall is joined to the floor along its whole length, a millimetre or
+three below the bead, so what actually has to bend is a stub that short: about
+110 N per millimetre of bead on this case, and over 1600 on the shallower
+lozenge case. The "snap" was two rigid parts being forced past each other,
+which is why it was hard to open here and impossible there. The tongue also
+had only 0.15 mm of clearance round three sides, which printed as a friction
+fit on top.
+
+**Wear.** A bead that is forced wears fast; one that rides on a spring does
+not, because the spring gives instead of the surface. What changes with use is
+the beam relaxing slightly. If it loosens, `latch_d` puts it back, and the test
+piece below means you can find the right number in ten minutes.
+
+To stop loose contents jamming a latch, a low rib in the base stands just
+behind each beam.
 
 ### Two print defects, fixed
 
@@ -145,9 +160,11 @@ supports.
   each other. A drop of CA once you're sure; they sit 0.2 mm below the rim so
   the shells still meet face to face.
 - **`tictac_case_snap.stl` — nothing to add**, it is done when it comes off
-  the bed. The rim is where the tolerance matters: if it will not close, drop
-  `bead_d` from 0.45 to 0.35; if it closes but feels slack, raise it to 0.55 or
-  drop `lip_clr` to 0.10. Net engagement is `bead_d - lip_clr`.
+  the bed. The two latch beams are bridges, 14 mm long.
+- **Print the test piece first.** `part="latch_test"` is one end of the case
+  on its own — both halves, one latch, about ten minutes. Press them together
+  and pull them apart. Too stiff: lower `latch_d` (0.20) by 0.05. Too easy:
+  raise it by 0.05. Each step is roughly a quarter of the force.
 - Work the hinge loose with a fingernail before the first full close.
 
 ## Parameters
@@ -165,7 +182,8 @@ touching:
 | `scoop` | set `false` to drop the thumb divot |
 | `closure` | `"magnet"` or `"snap"` |
 | `hinge` | `"barrel"` (the original's) or `"flush"` (hidden in the spine). The flush hinge is built and checked on the [lozenge case](LOZENGE_CASE.md) only — not yet on this one |
-| `bead_d` / `lip_clr` | snap strength — engagement is the difference (0.30) |
+| `latch_d` | how far the latch bead engages (0.20). The one number that sets how hard it is to open |
+| `latch_k` | stiffness of each latch beam, N/mm (17). Sets the beam's height; leave it unless the beam will not fit |
 
 Raising `half_h` to 6.0 gives a 12 mm case with a deeper box; the exterior roll
 does not rescale automatically, so nudge `edge_r`/`edge_tan` by the same ratio
@@ -209,25 +227,18 @@ the 0.50 mm gap between the halves and is present on the original too.
 With `closure="snap"` the same three run again, plus one more that is the only
 real test of the latch:
 
-- `part="snapfit"` — **non-empty**: intersects the closed case against a recess
-  built *without* its bead groove, so what survives is exactly the material the
-  bead has to ride over. If the bead were missing, too shallow, or at the wrong
-  depth, the other three would all still pass and this would come up empty. It
-  reports 3.98 mm³ across the four bead runs.
+- `part="snapfit"` — **non-empty**: intersects the closed case against a base
+  built *without* its latch grooves, so what survives is exactly the material
+  the beads have to ride over. If a bead were missing, too shallow, or at the
+  wrong depth, the other three would all still pass and this would come up
+  empty.
+- `part="latchroom"` — **empty**: each latch beam, pushed inward far enough for
+  its bead to clear the groove, must hit nothing. If this is not empty the
+  latch cannot release however hard it is pulled — which is a fair description
+  of the first version, and is exactly what none of the other checks ask.
 
-`tools/fold_check.py` also matters more for the snap version: the bead is
-*meant* to interfere on the way in, and what you are checking is that the
-interference is small and transient rather than the tongue jamming. Sample
-finely near full close — at 5° steps the lid travels 1.6 mm per step near the
-ends and skips straight over the engagement. Measured peak is 0.067 mm² of
-overlap, against a bead cross-section of 0.135 mm², falling back to zero when
-seated.
-
-`tools/print_check.py <stl>` is the check for whether it can be *printed*: it
-slices the model and reports, per layer, anything floating, anything hanging
-more than 0.6 mm past its support, and anything thinner than one extrusion
-line. The only things it should list here are bridges and the round underside
-of the hinge barrel, which is the original's own geometry.
+What no check here can tell you is the force. That is calculated from the beam,
+and the printer has the last word — hence the test piece.
 
 Other parts for inspection: `left`, `right`, `closed`, `section`, `latch`
 (the rim band on its own).

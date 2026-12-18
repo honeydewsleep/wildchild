@@ -13,7 +13,8 @@
 // ---------------------------------------------------------------------------
 
 part = "case";          // "case" | "left" | "right" | "section" | "closed"
-                        //        | "collide" | "shut" | "engage" | "latch"
+                        //        | "collide" | "shut" | "engage" | "snapfit" | "latchroom"
+                        //        | "latch" | "latch_test"
 
 // How it stays shut.  "magnet" is the original: 4 x Ø6x3 discs in the rim.
 // "snap" needs no hardware at all — an interlocking rim with a snap bead —
@@ -85,30 +86,50 @@ spine_rib  =  0.60;     // extra wall behind the hinge.  The reliefs for the
 // overall = ring_len + 2*(hinge_ygap + knuckle_l + cap_l) = 27.30, as measured
 
 /* [Snap rim] — closure = "snap" only ------------------------------------
-   A short cantilever standing on the rim cannot work here: with only ~3 mm
-   of depth to play with, deflecting a 1.1 mm tab far enough to hold (0.3 mm)
-   needs 5-13 % bending strain and PLA lets go at 2-3 %.  So the flexing
-   member is a long run of the case WALL instead — the rim interlocks, and a
-   bead on the tongue makes the outer wall bow out by bead_d over a 17-32 mm
-   span.  That is 0.1-1.0 % strain, which the material does not mind.
-
    The rims step into each other rather than butting: the inner part of one
-   rim stands proud by lip_h and drops into a matching recess in the other.
-   Outside dimensions are untouched. */
+   rim (the tongue) stands proud by lip_h and drops into a recess in the
+   other.  That is ALIGNMENT ONLY.  It has clearance all round and holds
+   nothing shut.
+
+   The first version of this put a snap bead on the tongue and relied on the
+   case wall bowing out to let it past.  It cannot: the wall is tied to the
+   floor a millimetre or two below the bead, so it is a stub, not a beam, and
+   the "snap" was two rigid parts forced past each other.  Printed, it was
+   somewhere between very hard and impossible to open.  The holding is now
+   done by the latch below, which has an actual spring in it. */
 lip_h      =  1.60;     // tongue height above the parting plane
 lip_x      =  1.90;     // outer wall left in front of the tongue.  Sized off
                         // the divot: it cuts 0.99 deep, so this leaves 0.91.
-lip_t      =  1.00;     // tongue thickness (it overhangs the cavity by 0.45)
-lip_clr    =  0.15;     // clearance, tongue <-> recess
-lip_tip    =  0.25;     // lead-in chamfer on the tongue tip (leaves the tip
-                        // 0.54 wide — any narrower and it is under one line)
-bead_d     =  0.45;     // how far the bead stands proud.  Net engagement is
-                        // bead_d - lip_clr = 0.30; the wall bows that far.
-bead_h     =  0.90;     // bead height
-bead_z     =  0.80;     // bead centre, above the parting plane
-bead_run   =  7.0;      // length of each free-edge bead run
-bead_inset =  1.0;      // ...and how far it starts from the corner
+lip_t      =  0.90;     // tongue thickness
+lip_clr    =  0.25;     // clearance, tongue <-> recess.  Loose on purpose.
+lip_tip    =  0.20;     // lead-in chamfer on the tongue tip
 lip_hinge_keepout = 7.0;   // tongue stops short of the hinge
+
+/* [Latch] — closure = "snap" only ---------------------------------------
+   One at the middle of each short end.  A stretch of the tongue is cut free
+   of the wall beneath it, so it becomes a beam held only at its two ends —
+   printed as a bridge — with a bead at mid-span that drops into a groove in
+   the other half.  To open or close, the beam bows inward by latch_d.
+
+   Both numbers that set the feel are physical:
+     side force per latch  = latch_k * latch_d
+     pull to pop one latch = about 1.9 x that   (45 deg ramp, PLA on PLA)
+   and because the latches sit halfway between the hinge and the thumb nick,
+   the thumb only has to supply about half of the total.
+
+   Tuning: latch_d is the one to change.  +0.05 is roughly +25 %. */
+latch_k    = 17;        // N/mm, side stiffness of each beam, for E = 3000 MPa
+latch_d    =  0.20;     // how far the bead engages
+latch_t    =  0.80;     // beam thickness (two extrusion lines)
+latch_max  = 14.0;      // longest beam to use; shorter if the end is shorter
+latch_bead =  5.0;      // bead length, centred on the beam
+latch_z    =  0.80;     // bead centre, above the parting plane
+latch_gap  =  0.35;     // printed gap between the beam and the wall beside it
+latch_air  =  0.60;     // air under the beam — what the bridge spans
+latch_room =  0.90;     // space behind the beam for it to bow into
+latch_guard = true;     // a rib that stops loose contents getting behind the
+                        // beam and jamming it.  Not needed where the contents
+                        // are held in place.
 
 /* [Thumb scoop] — the divot you get a nail into -------------------------
    Cut by a capsule lying along the rim line, exactly as on case_6mm.stl:
@@ -128,7 +149,13 @@ assert(corner_r <= case_wid/2 && corner_r <= case_len/2, "corner_r too large for
 assert(!magnets || mag_x - mag_dia/2 > 0.8, "magnet pocket breaks out through the outer wall");
 assert(closure == "magnet" || closure == "snap", "closure must be \"magnet\" or \"snap\"");
 assert(lip_x - scoop_deep > 0.6, "snap rim leaves too little wall under the divot");
-assert(lip_h + lip_clr < half_h - max(floor_pin, floor_barrel), "snap rim recess would cut into the floor");
+assert(!snaprim || half_h - lip_h - lip_clr >= floor_pin + 0.1,
+       "snap rim recess reaches the floor and leaves slivers: lower lip_h");
+assert(!snaprim || latch_len >= 10, "ends too short for a latch beam");
+assert(!snaprim || latch_bh >= 1.0, "latch beam under 1 mm tall: raise latch_k or shorten it");
+assert(!snaprim || latch_below + latch_air < half_h - floor_barrel - 0.3, "latch beam too tall for the lid");
+assert(!snaprim || latch_z - latch_p > max(0.05, -latch_below) && latch_z + latch_p <= latch_top,
+       "latch bead does not fit on the beam");
 assert(!magnets || mag_depth < half_h - floor_t, "magnet pocket is deeper than the wall is tall");
 assert(hinge_len + 2 <= case_len, "hinge is longer than the case");
 assert(hinge == "barrel" || hinge == "flush", "hinge must be \"barrel\" or \"flush\"");
@@ -140,6 +167,15 @@ assert(scoop_deep < scoop_r, "scoop depth must be less than the capsule radius")
 
 // === geometry ===============================================================
 
+// the latch beam: length from the straight run available at each end, height
+// from the stiffness asked for  (fixed-fixed beam, k = 192 E I / L^3)
+end_run     = min(case_wid - corner_r, case_wid - lip_hinge_keepout - 1) - corner_r;
+latch_len   = min(latch_max, end_run);
+latch_xc    = corner_r + end_run/2;
+latch_bh    = latch_k * pow(latch_len, 3) / (16 * 3000 * pow(latch_t, 3));
+latch_top   = lip_h - 0.10;                 // beam top, above the parting plane
+latch_below = latch_bh - latch_top;         // ...and how far it runs below it
+latch_p     = latch_d + lip_clr;            // how far the bead stands off the beam
 flush    = (hinge == "flush");
 hinge_ax = flush ? case_wid - flush_d           // X of the pivot axis
                  : case_wid + half_gap/2;
@@ -256,66 +292,85 @@ module lip_zone(g = 0)
     offset(r = g)
     translate([-20, -20]) square([case_wid - lip_hinge_keepout + 20, case_len + 40]);
 
-// Where the bead is allowed: only the straight runs, which are the parts of
-// the wall that can bow.  A bead in a corner has nothing to give.
-module bead_zone(g = 0)
-    offset(r = g)
-    intersection() {
-        lip_zone();
-        union() {
-            // the two short ends, mid-width — but only when that straight run
-            // is long enough to bow.  Under ~12 mm it is all corner.
-            if (case_wid - 2*corner_r - 2 >= 12)
-                for (y = [-20, case_len - 4])
-                    translate([corner_r + 1, y]) square([case_wid - 2*corner_r - 2, 24]);
-            // the free edge, clear of both the corners and the divot
-            for (y = [corner_r + bead_inset, case_len - corner_r - bead_inset - bead_run])
-                translate([-20, y]) square([24, bead_run]);
-        }
-    }
-
 // A tapered run of the rim ring, built as a short stack of slices.
 // NOT hull() — these slices are rings, and the convex hull of a ring fills its
-// middle in and bridges straight across the keepout gaps.
-module lip_stack(z0, z1, da0, da1, db0, db1, bead = false, g = 0, n = 6)
+// middle in and bridges straight across any gap.
+module lip_stack(z0, z1, da0, da1, db0, db1, g = 0, n = 6)
     for (i = [0 : n-1]) {
         tm = (i + 0.5) / n;
         translate([0, 0, z0 + (z1 - z0)*i/n])
             linear_extrude((z1 - z0)/n + 0.002)
                 intersection() {
                     lip_ring(da0 + (da1 - da0)*tm, db0 + (db1 - db0)*tm);
-                    if (bead) bead_zone(g); else lip_zone(g);
+                    lip_zone(g);
                 }
     }
 
-// the tongue: a plain rib with a trapezoidal bead partway up and a chamfered tip
+// the tongue: a plain rib with a chamfered tip
 module lip_tongue() {
-    b0 = half_h + bead_z - bead_h/2;
-    bm = half_h + bead_z;
-    b1 = half_h + bead_z + bead_h/2;
-    translate([0,0,half_h]) linear_extrude(lip_h - lip_tip)
+    // rooted 0.3 down in the wall and footing rather than sat on top of them
+    translate([0,0,half_h - 0.3]) linear_extrude(lip_h - lip_tip + 0.3)
         intersection() { lip_ring(); lip_zone(); }
-    lip_stack(half_h + lip_h - lip_tip, half_h + lip_h,        // chamfered tip
-              0, lip_tip, 0, lip_tip);
-    lip_stack(b0, bm, 0, -bead_d, 0, 0, true);                 // bead, ramped
-    lip_stack(bm, b1, -bead_d, 0, 0, 0, true);                 // both ways
+    lip_stack(half_h + lip_h - lip_tip, half_h + lip_h, 0, lip_tip, 0, lip_tip);
 }
 
-// the recess: a plain slot the tongue drops into, plus a groove for the bead.
-// The slot mouth is deliberately narrower than the bead — squeezing through it
-// is the snap.
-module lip_recess(groove = true) {
-    g  = lip_clr;
-    b0 = half_h - bead_z - bead_h/2 - lip_clr;
-    bm = half_h - bead_z;
-    b1 = half_h - bead_z + bead_h/2 + lip_clr;
+// the recess the tongue drops into
+module lip_recess()
     translate([0,0,half_h - lip_h - lip_clr]) linear_extrude(lip_h + lip_clr + 1)
-        intersection() { lip_ring(-lip_clr, -lip_clr); lip_zone(g); }
-    if (groove) {
-        lip_stack(b0, bm, -lip_clr, -(bead_d + lip_clr), -lip_clr, -lip_clr, true, g);
-        lip_stack(bm, b1, -(bead_d + lip_clr), -lip_clr, -lip_clr, -lip_clr, true, g);
+        intersection() { lip_ring(-lip_clr, -lip_clr); lip_zone(lip_clr); }
+
+// === latch ===================================================================
+// Everything is drawn for the end at Y = 0 and mirrored to the other one.
+module latch_ends() { children(); translate([0, case_len, 0]) mirror([0, 1, 0]) children(); }
+
+// lid: cut the tongue, its footing and the inner part of the wall away over
+// the length of the beam, down to latch_air below where the beam will start
+module latch_trench()
+    latch_ends()
+        translate([latch_xc - latch_len/2, lip_x - latch_gap, half_h - (latch_below + latch_air)])
+            cube([latch_len, latch_gap + latch_t + latch_room + 1, latch_bh + latch_air + 3]);
+
+// lid: the beam itself, anchored in the tongue at both ends, and its bead.
+// `shift` moves it inward and `stub` drops the anchors — both for the fit check.
+module latch_beam(shift = 0, stub = 0.75) {
+    n = 9;      // odd, so one slice sits exactly on the peak: an even count
+                // steps over it and the bead comes out 12 % short
+    latch_ends() translate([0, shift, 0]) {
+        translate([latch_xc - latch_len/2 - stub, lip_x, half_h - latch_below])
+            cube([latch_len + 2*stub, latch_t, latch_bh]);
+        for (i = [0 : n-1]) {
+            p = latch_p * (1 - abs(2*(i + 0.5)/n - 1));       // 45 deg both ways
+            translate([latch_xc - latch_bead/2, lip_x - p,
+                       half_h + latch_z - latch_p + 2*latch_p*i/n])
+                cube([latch_bead, p + 0.01, 2*latch_p/n + 0.002]);
+        }
     }
 }
+
+// base: the groove the bead drops into, cut in the wall the tongue faces
+module latch_groove(c = 0.15) {
+    n = 9; hh = latch_d + c;
+    latch_ends()
+        for (i = [0 : n-1]) {
+            p = hh * (1 - abs(2*(i + 0.5)/n - 1));
+            translate([latch_xc - latch_bead/2 - 0.6, lip_x - lip_clr - p,
+                       half_h - latch_z - hh + 2*hh*i/n])
+                cube([latch_bead + 1.2, p + 0.01, 2*hh/n + 0.002]);
+        }
+}
+
+// base: room behind the beam for it to bow into.  Mostly this is cavity
+// already; it matters where something stands close to the wall.
+module latch_relief()
+    latch_ends()
+        translate([latch_xc - latch_len/2 - 0.3, lip_x - lip_clr, half_h - lip_h - lip_clr])
+            cube([latch_len + 0.6, lip_clr + latch_t + latch_room, lip_h + lip_clr + 1]);
+
+// base: a rib behind that room, so nothing loose can wedge the beam
+module latch_guard_rib(ft)
+    latch_ends()
+        translate([latch_xc - latch_len/2 - 1, lip_x + latch_t + latch_room, ft - 0.01])
+            cube([latch_len + 2, 0.8, half_h - ft + 0.01]);
 
 // What the tongue stands on.  The tongue is 1.0 wide but only 0.55 of that is
 // over the wall, and the rim chamfer eats most of the rest: its first layer was
@@ -346,6 +401,9 @@ module flush_cyl(r, y0, y1)
 module closed_solid() {
     outer_solid();
     translate([0, 0, 2*half_h]) mirror([0, 0, 1]) outer_solid();
+    // the two meet exactly face to face, and "exactly" is not something
+    // floating point promises: a slab across the joint makes them one solid
+    translate([0, 0, half_h - 0.05]) linear_extrude(0.10) plan();
 }
 
 // The fingers this half owns.  Solid, not shells: the space inside flush_rho
@@ -426,7 +484,11 @@ module tray_solid(kind, groove = true) {
                 tray_add(kind);
             }
             if (magnets) magnet_bores();
-            if (snaprim && kind == "pin") lip_recess(groove);
+            if (snaprim && kind == "pin") {
+                lip_recess(); latch_relief();
+                if (groove) latch_groove();
+            }
+            if (snaprim && kind == "barrel") latch_trench();
             thumb_scoop();
             tray_cut(kind);
             // clearance for the mating half's hinge
@@ -437,6 +499,8 @@ module tray_solid(kind, groove = true) {
                 flush_reliefs(kind);
         }
         if (!flush && kind == "pin") hinge_pin_rod();
+        if (snaprim && kind == "barrel") latch_beam();
+        if (snaprim && kind == "pin" && latch_guard) latch_guard_rib(floor_of(kind));
         tray_last(kind);
         // flush fingers go on last, after every cut
         if (flush) { flush_fingers(kind); if (kind == "pin") flush_pin(); }
@@ -478,8 +542,8 @@ if (part == "closed") case_closed();
 
 // fit check: with closure="snap" this must be NON-EMPTY, and it is the only
 // check that proves the bead has anything to snap over.  It intersects the
-// closed case against a recess built WITHOUT its bead groove, so what is left
-// is exactly the material the bead has to ride over on the way in.  If the
+// closed case against a base built WITHOUT its latch grooves, so what is left
+// is exactly the material the beads have to ride over on the way in.  If the
 // bead were missing, or too shallow, or landed at the wrong depth, every other
 // check would still pass and this one would come up empty.
 if (part == "snapfit")
@@ -488,7 +552,24 @@ if (part == "snapfit")
         fold_shut() tray("barrel");
     }
 
-// the snap rim on its own, for eyeballing where tongue and bead actually land
+// fit check: must render EMPTY.  Each latch beam, pushed inward far enough for
+// its bead to clear the groove, must hit nothing in the other half.  If this
+// is not empty the latch cannot release however hard you pull.
+if (part == "latchroom")
+    intersection() {
+        translate([2*hinge_ax, 0, 0]) mirror([1,0,0]) tray("pin");
+        fold_shut() latch_beam(latch_p + 0.15, 0);
+    }
+
+// One end of the case on its own: a ten-minute print that tells you how the
+// latch feels on your printer before you commit to the whole case.
+if (part == "latch_test")
+    intersection() {
+        case_flat();
+        translate([-10, -10, -1]) cube([2*hinge_ax + 20, 10 + corner_r, 3*half_h]);
+    }
+
+// the snap rim on its own, for eyeballing where tongue and latch actually land
 if (part == "latch")
     intersection() {
         case_flat();

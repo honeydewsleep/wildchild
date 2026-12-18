@@ -27,13 +27,20 @@ tab_cols    = 2;        // across the width
 tab_rows    = 4;        // along the length
 tab_gap     =  0.5;     // between neighbouring tablets
 tab_clr     =  0.20;    // tablet <-> post, radial
-tab_preload =  0.20;    // how far the lid presses each tablet into its spring.
-                        // Covers tablets that run a little thin.
+tab_preload =  0.60;    // how far the lid presses each tablet into its spring.
+                        // The first version used 0.20, which a sagging bridge
+                        // and a slightly thin tablet between them used up.
 
-/* [Leaf spring] — all multiples of a 0.2 mm layer */
+/* [Leaf spring] — all multiples of a 0.2 mm layer
+   One strip per ROW, running under both tablets from wall to wall, not one per
+   tablet.  A 12 mm strip can only move 0.2-0.3 mm before the plastic is
+   overstrained; at 24.5 mm the same strip takes three times the travel. */
 strip_t     =  0.4;     // spring thickness (two layers)
-strip_w     =  1.8;     // spring width
-strip_room  =  0.4;     // air under the spring: its travel, and its hard stop
+strip_w     =  3.0;     // spring width
+strip_room  =  1.0;     // air under the spring: its travel, and its hard stop
+loz_pad     =  0.2;     // a raised button under each tablet, so the tablet
+                        // meets the spring there and nowhere else — and so a
+                        // bridge that sags a little still reaches it
 loz_skin    =  0.8;     // floor left under the dish
 loz_strips  = true;     // false = dishes only (used by the fit check)
 
@@ -50,7 +57,7 @@ loz_pitch  = tab_d + tab_gap;
 loz_len    = 2*loz_edge + (tab_rows - 1)*loz_pitch;
 loz_floor  = loz_skin + strip_room + strip_t;   // the floor that holds the springs
 loz_lid    = 1.40;                              // the plain floor of the other half
-loz_half_h = (loz_floor + loz_lid + tab_h - tab_preload) / 2;
+loz_half_h = (loz_floor + loz_lid + tab_h + loz_pad - tab_preload) / 2;
 loz_post_r = loz_pitch/sqrt(2) - tab_d/2 - tab_clr;
 loz_er     = 7.107 * loz_half_h / 7.6;          // the original's roll, scaled to
 loz_et     = 5.42  * loz_half_h / 7.6;          // this height like everything else
@@ -79,15 +86,22 @@ edge_tan     = loz_et;
 hinge        = loz_hinge;
 flush_d      = loz_fd;
 flush_gap    = loz_fgap;
-bead_run     = 8.0;
-bead_inset   = 2.3;
+lip_hinge_keepout = (loz_hinge == "flush") ? 7.4 : 7.0;
+latch_d      = 0.25;            // a touch more than the tic tac case: here the
+                                // springs are pushing the lid open all the time
+latch_guard  = false;           // the tablets cannot wander behind the beam
+lip_h        = 1.30;            // a shorter tongue: this tray is only 1.75 deep
+latch_z      = 0.65;            // ...so the latch bead sits lower on it
+// A longer nick for a longer, slimmer case: 32 % of the length, against the
+// 14.3 mm (29 %) it is on the 50 mm tic tac case.
+scoop_flat   = 0.32*loz_len - 4.24;
 
 assert(abs(loz_keep - (lip_x + lip_t + lip_clr)) < 0.001,
        "loz_keep must equal lip_x + lip_t + lip_clr");
 assert(loz_hinge != "flush" || abs(flush_rho - loz_rho) < 0.01,
        "loz_rho has drifted from flush_rho");
 assert(loz_post_r >= 1.2, "tab_gap too small: the posts would be too thin to print");
-assert(strip_room >= tab_preload + 0.15, "spring would bottom out on a tall tablet");
+assert(strip_room >= tab_preload + 0.3, "spring would bottom out on a tall tablet");
 
 function tab_xy() = [ for (i = [0 : tab_cols-1], j = [0 : tab_rows-1])
                         [loz_edge + i*loz_pitch, loz_edge + j*loz_pitch] ];
@@ -104,19 +118,29 @@ module loz_posts()
             offset(r = -(wall - 0.2)) plan();
     }
 
-// the dish under each tablet
-module loz_dishes()
+// the dish under each tablet, and a slot joining the dishes of a row so the
+// spring has nothing under it from one side of the tray to the other
+module loz_dishes() {
     for (c = tab_xy())
         translate([c[0], c[1], loz_skin])
             cylinder(d = tab_d, h = loz_floor - loz_skin + 0.01, $fn = 96);
+    for (j = [0 : tab_rows-1])
+        translate([loz_edge, loz_edge + j*loz_pitch - (strip_w + 1.2)/2, loz_skin])
+            cube([(tab_cols - 1)*loz_pitch, strip_w + 1.2, loz_floor - loz_skin + 0.01]);
+}
 
-// ...and the strip that bridges it.  Printed as a plain two-layer bridge,
-// anchored in the floor at both ends.
+// ...and the strip that bridges it: a two-layer bridge the width of the tray,
+// anchored in the floor at both ends, with a button where each tablet sits.
 module loz_springs()
-    if (loz_strips)
+    if (loz_strips) {
+        for (j = [0 : tab_rows-1])
+            translate([loz_edge - tab_d/2 - 0.6, loz_edge + j*loz_pitch - strip_w/2,
+                       loz_floor - strip_t])
+                cube([(tab_cols - 1)*loz_pitch + tab_d + 1.2, strip_w, strip_t]);
         for (c = tab_xy())
-            translate([c[0] - tab_d/2 - 0.6, c[1] - strip_w/2, loz_floor - strip_t])
-                cube([tab_d + 1.2, strip_w, strip_t]);
+            translate([c[0], c[1], loz_floor - 0.01])
+                cylinder(d = strip_w, h = loz_pad + 0.01, $fn = 32);
+    }
 
 module tray_add(kind)  { if (kind == "pin") loz_posts(); }
 module tray_cut(kind)  { if (kind == "pin") loz_dishes(); }
@@ -137,7 +161,7 @@ module tablet() {
 // pushed `sink` into their springs
 module tablets(sink = 0)
     translate([2*hinge_ax, 0, 0]) mirror([1, 0, 0])
-        for (c = tab_xy()) translate([c[0], c[1], loz_floor - sink]) tablet();
+        for (c = tab_xy()) translate([c[0], c[1], loz_floor + loz_pad - sink]) tablet();
 
 if (part == "loaded") { case_flat(); color("white") tablets(); }
 if (part == "loaded_section")

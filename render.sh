@@ -57,6 +57,13 @@ if [[ "$mode" == "stl" || "$mode" == "all" ]]; then
     stl tictac_case_snap     tictac_case.scad closure snap    # no hardware
     stl lozenge_case         lozenge_case.scad part case      # 8 x 12 mm tablets
     stl lozenge_case_flush   lozenge_case.scad loz_hinge flush  # hinge hidden in the spine
+    # latch test pieces: one end of each snap case, to tune latch_d in ten minutes
+    for t in "tictac_latch_test:tictac_case:closure=\"snap\"" \
+             "lozenge_latch_test:lozenge_case:loz_hinge=\"barrel\"" \
+             "lozenge_flush_latch_test:lozenge_case:loz_hinge=\"flush\""; do
+        IFS=: read -r out file var <<<"$t"; echo "== stl/$out.stl"
+        openscad -o "stl/$out.stl" -D "$var" -D 'part="latch_test"' "scad/$file.scad" >/dev/null 2>&1
+    done
 fi
 
 if [[ "$mode" == "check" || "$mode" == "all" ]]; then
@@ -88,15 +95,15 @@ if [[ "$mode" == "check" || "$mode" == "all" ]]; then
     echo "== fit check: tictac hinge pin runs through the barrel (must be NON-empty)"
     openscad -o /tmp/fit_tt_engage.stl -D 'part="engage"' scad/tictac_case.scad 2>&1 \
         | grep -iE 'empty|warning|error' || true
-    for m in collide shut; do
+    for m in collide shut latchroom; do
         echo "== fit check: tictac SNAP $m (must be EMPTY)"
         openscad -o "/tmp/fit_tts_$m.stl" -D 'closure="snap"' -D "part=\"$m\"" \
             scad/tictac_case.scad 2>&1 | grep -iE 'empty|warning|error' || true
     done
-    echo "== fit check: tictac SNAP bead has something to snap over (must be NON-empty)"
+    echo "== fit check: tictac SNAP latch beads have something to snap over (must be NON-empty)"
     openscad -o /tmp/fit_tts_snapfit.stl -D 'closure="snap"' -D 'part="snapfit"' \
         scad/tictac_case.scad 2>&1 | grep -iE 'empty|warning|error' || true
-    for m in collide shut; do
+    for m in collide shut latchroom; do
         echo "== fit check: lozenge $m (must be EMPTY)"
         openscad -o "/tmp/fit_loz_$m.stl" -D "part=\"$m\"" scad/lozenge_case.scad 2>&1 \
             | grep -iE 'empty|warning|error' || true
@@ -106,7 +113,7 @@ if [[ "$mode" == "check" || "$mode" == "all" ]]; then
         openscad -o "/tmp/fit_loz_$m.stl" -D "part=\"$m\"" scad/lozenge_case.scad 2>&1 \
             | grep -iE 'empty|warning|error' || true
     done
-    for m in collide shut tabsweep; do
+    for m in collide shut latchroom tabsweep; do
         echo "== fit check: lozenge FLUSH $m (must be EMPTY)"
         openscad -o "/tmp/fit_lozf_$m.stl" -D 'loz_hinge="flush"' -D "part=\"$m\"" \
             scad/lozenge_case.scad 2>&1 | grep -iE 'empty|warning|error' || true
