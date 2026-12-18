@@ -1,5 +1,13 @@
 # Energy Ring Remix — WLED Notification Light
 
+> Also in this repo, unrelated to the lamp: **[a pocket clamshell case for tic
+> tacs](TICTAC_CASE.md)** (`scad/tictac_case.scad`) — the print-in-place hinge
+> and magnet snap of an existing 6 mm-magnet case, hollowed out and shrunk to
+> 50 × 35 × 11 mm — and **[a lozenge case](LOZENGE_CASE.md)** forked from it
+> (`scad/lozenge_case.scad`): 8 tablets, each on its own printed spring so
+> nothing rattles, 56 × 31 × 7.9 mm, with an optional hinge hidden flush
+> inside the spine.
+
 A fully parametric OpenSCAD rebuild of the
 [ENERGY RING (ESP32 + WLED)](https://makerworld.com/en/models/2045449-energy-ring-esp32-wled)
 desk lamp by DSL Design, with three revisions for use as a fleet of
