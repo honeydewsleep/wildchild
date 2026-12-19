@@ -385,6 +385,7 @@ w_band_z1 = w_slot_z0 + w_slot_h + 4;
 w_layers = 3;
 w_n      = 6;                   // spokes per layer (and number of bleed slots)
 w_basket = false;
+sl_dz = 0;  sl_dy = 0;          // for the slide_hd check
 w_orifice = 22;                 // clear centre opening of the basket
 w_bz = w_slot_z0 + w_slot_h + 3;   // basket fingers start above the slots
 w_l1 = 30;                      // layer 1, between the slots
@@ -531,6 +532,99 @@ module head_basket() {
 }
 
 // =====================================================================
+// ERGONOMIC HANDLES - three shapes, each for either rail:
+//   part = "handle_loop" | "handle_saw" | "handle_hook"
+//   eh_rail = "wand" (8 mm dovetail, 4 x M5x35)  |  "base" (4 mm dovetail, 2 x M5x30)
+// All print on their side. Edges are rounded with a two-angle bevel
+// (45 then ~63 deg) so both faces print without supports.
+// =====================================================================
+eh_rail = "wand";
+eh_hd   = eh_rail == "wand";
+eh_T    = eh_hd ? 40 : 36;
+eh_h    = eh_hd ? hd_h : rail_h;
+eh_head = eh_hd ? hd_head : rail_head;
+eh_bx   = eh_hd ? hd_bx : bolt_x;
+eh_bolts = eh_hd ? concat(hd_bolts_thru, hd_bolts_end) : [13.5 - 4.54, 83.5 + 2.6];
+eh_u0   = eh_hd ? -8 : 0;                // front of the saddle (the threaded base has a collar there)
+eh_st   = Rb + eh_h + (eh_hd ? 12 : 10); // top of the saddle block
+eh_bev  = eh_hd ? 7 : 5;
+function eh_inset(z) = z < eh_bev - 2.5 ? eh_bev - z : 2.5 * (1 - (z - (eh_bev - 2.5)) / 5);
+eh_bz = eh_bev + 2.5;                    // height of the bevelled zone on each face
+
+module eh_saddle2d() translate([eh_u0, Rb - 20]) square([94.5 - eh_u0, eh_st - Rb + 20]);
+module eh_grooves(p0, dir, nrm, r_bar, starts) {   // finger scallops along a bar
+    for (s0 = starts) translate([p0[0] + s0 * dir[0] + (r_bar + 13 - 3.5) * nrm[0],
+                                 p0[1] + s0 * dir[1] + (r_bar + 13 - 3.5) * nrm[1]]) circle(r = 13, $fn = 64);
+}
+// A: closed top loop, finger grooves under the bar
+module eh_loop2d() { bv = eh_st + 42 + 16;
+    difference() {
+        union() {
+            eh_saddle2d();
+            stroke([13, eh_st - 6], [18, bv], 12);
+            stroke([18, bv], [180, bv], 16);
+            stroke([180, bv], [84.5, eh_st - 4], 11);
+        }
+        eh_grooves([46, bv], [1, 0], [0, -1], 16, [0, 24, 48, 72]);
+    }
+}
+// B: saw-style grip, raked 15 deg, with a knuckle guard in front
+module eh_saw2d() { g0 = [78, eh_st + 6]; d = [sin(15), cos(15)]; n = [-cos(15), sin(15)]; L = 118;
+    g1 = [g0[0] + L * d[0], g0[1] + L * d[1]];
+    difference() {
+        union() {
+            eh_saddle2d();
+            stroke(g0, g1, 16);
+            stroke(g1, [g1[0] + 6, g1[1] + 4], 19);                 // heel swell so the hand can't slip off
+            stroke(g1, [22, g1[1] - 4], 10);                        // top of the guard
+            stroke([22, g1[1] - 4], [12, eh_st - 2], 9);            // front of the guard
+        }
+        eh_grooves(g0, d, n, 16, [20, 45, 70, 95]);
+    }
+}
+// C: open top bar on a braced pylon, hooked tail; no rear strut
+module eh_hook2d() { bv = eh_st + 42 + 16;
+    difference() {
+        union() {
+            eh_saddle2d();
+            stroke([18, eh_st - 6], [26, bv], 15);
+            stroke([74, eh_st - 4], [44, bv], 10);                  // brace
+            stroke([26, bv], [188, bv], 16);
+            stroke([188, bv], [196, bv - 24], 11);                  // tail hook
+        }
+        eh_grooves([78, bv], [1, 0], [0, -1], 16, [0, 25, 50, 75]);
+    }
+}
+module eh_2d(d) { if (d == "loop") eh_loop2d(); if (d == "saw") eh_saw2d(); if (d == "hook") eh_hook2d(); }
+module eh_slot2d() polygon([[Rb - 8, -6 - rail_clr], [Rb, -6 - rail_clr],
+    [Rb + eh_h + rail_clr, -eh_head - 2 * rail_clr], [Rb + eh_h + rail_clr, eh_head + 2 * rail_clr],
+    [Rb, 6 + rail_clr], [Rb - 8, 6 + rail_clr]]);
+module ergo_handle(d, st = 0.5) difference() {
+    union() {
+        n = round(eh_bz / st);
+        for (i = [0:n - 1]) {
+            translate([0, 0, i * st]) linear_extrude(height = st + EPS) offset(delta = -eh_inset(i * st)) eh_2d(d);
+            translate([0, 0, eh_T - (i + 1) * st - EPS]) linear_extrude(height = st + EPS) offset(delta = -eh_inset(i * st)) eh_2d(d);
+        }
+        translate([0, 0, eh_bz]) linear_extrude(height = eh_T - 2 * eh_bz) eh_2d(d);
+    }
+    translate([0, 0, eh_T / 2]) {
+        translate([-50, 0, 0]) rotate([0, 90, 0]) cylinder(r = Rb + rail_clr, h = 400);
+        translate([-50, 0, 0]) rotate([90, 0, 90]) linear_extrude(height = 400) eh_slot2d();
+    }
+    for (u = eh_bolts) {
+        translate([u, eh_bx, -1]) cylinder(r = 2.7, h = eh_T + 2, $fn = 32);
+        translate([u, eh_bx, -EPS]) cylinder(r = 4.8, h = 4.4, $fn = 6);
+        translate([u, eh_bx, eh_T - (eh_hd ? 6 : 5.4)]) cylinder(r = 4.7, h = 6.1, $fn = 32);
+    }
+}
+module eh_placed(d) multmatrix([[0, 1, 0, 0], [0, 0, 1, -eh_T / 2], [1, 0, 0, eh_hd ? hd_z0 : grip_z0], [0, 0, 0, 1]]) ergo_handle(d);
+eh_d = "loop";   // for the checks below
+module eh_rail_chunk() { if (eh_hd) { hd_rail(); difference() { union() { cylinder(r = Rb, h = w_top); cylinder(r = Ro + head_band, h = w_band_z1);
+        translate([0, 0, w_band_z1]) cylinder(h = Ro + head_band - Rb, r1 = Ro + head_band, r2 = Rb); } translate([0, 0, -1]) cylinder(r = R, h = w_top + 2); } }
+    else { rail(); difference() { union() { translate([0, 0, zb + Rb - Ro]) cylinder(r = Rb, h = HS); cylinder(r = Rc, h = thr_len); } translate([0, 0, -1]) cylinder(r = R, h = HS + 40); } } }
+
+// =====================================================================
 module stage(name) {
     if (name == "stage_fingers") stage_fingers();
     if (name == "stage_grid")    stage_grid();
@@ -549,9 +643,16 @@ module show() {
     else if (part == "top_handle") top_handle();
     else if (part == "head") head();
     else if (part == "head_basket") head_basket();
+    else if (part == "handle_loop") ergo_handle("loop");
+    else if (part == "handle_saw") ergo_handle("saw");
+    else if (part == "handle_hook") ergo_handle("hook");
+    else if (part == "assembly_eh") { color("Orange") wand(); color("DimGray") eh_placed(eh_d); }
+    else if (part == "fit_eh") intersection() { eh_rail_chunk(); eh_placed(eh_d); }                       // must be EMPTY
+    else if (part == "eng_eh") intersection() { eh_rail_chunk(); translate([0, 1, 0]) eh_placed(eh_d); }  // must be NON-empty
     else if (part == "wand") wand();
     else if (part == "handle_hd") handle_hd();
     else if (part == "fit_hd") fit_hd();
+    else if (part == "slide_hd") intersection() { wand(); translate([0, sl_dy, sl_dz]) hd_placed(); }   // handle slid sl_dz along the body
     else if (part == "eng_hd") intersection() { hd_rail(); translate([0, 1, 0]) hd_placed(); }
     else if (part == "eng_grip") intersection() { rail(); translate([0, 1, 0]) grip_placed(); }
     else if (part == "assembly_wand") { color("Orange") wand(); color("DimGray") hd_placed(); }
