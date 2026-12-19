@@ -562,8 +562,8 @@ module eh_loop2d() { bv = eh_st + 42 + 16;
         union() {
             eh_saddle2d();
             stroke([13, eh_st - 6], [18, bv], 12);
-            stroke([18, bv], [180, bv], 16);
-            stroke([180, bv], [84.5, eh_st - 4], 11);
+            stroke([18, bv], [200, bv], 16);
+            stroke([200, bv], [84.5, eh_st - 4], 11);
         }
         eh_grooves([46, bv], [1, 0], [0, -1], 16, [0, 24, 48, 72]);
     }
