@@ -24,6 +24,7 @@ Modular stack, every joint is the same screw thread (same 45° profile and
 | `stl/head.stl` | Funnel + stage in one, use INSTEAD of funnel + stage: Ø110 mouth, six bleed slots, two layers of six full-span spokes + twelve wall fingers. 152 mm tall. |
 | `stl/handle_{loop,saw,hook}_{wand,base}.stl` | Ergonomic handles with finger grooves and rounded edges: closed loop, raked saw grip with knuckle guard, open hook. `_wand` fits the one-piece wand rail (4 x M5x35), `_base` the threaded base rail (2 x M5x30). All slide on from the hose end. |
 | `stl/head_basket.stl` | Screw-on head with the finger basket (Ø90 mouth, six slots, 24 free-tipped fingers, Ø22 centre opening). For the threaded base; use INSTEAD of funnel + stage or `head`. 146 mm tall. |
+| `stl/stage_bars_45.stl`, `_32`, `_22` | Graduated stages to STACK, coarse to fine: one layer of parallel tent bars each (2, 3, 4 bars; 45, 32, 22 mm gaps), turned 0/90/45° so they cross when screwed together. Made after every design that converged on the centre packed with fiber. Each adds 88 mm. |
 | `stl/stage_fingers.stl` | A: two crosses of full-span spokes meeting on the axis + short wall fingers. Largest straight-through hole Ø16. |
 | `stl/stage_grid.stl` | B: two layers of wall-to-wall tent bars, 26 mm pitch. Largest hole Ø21. |
 | `stl/stage_grid_fine.stl` | B-fine: same, 18 mm pitch. Largest hole Ø13. |

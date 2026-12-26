@@ -14,6 +14,7 @@
 //   part = "funnel" | "base" | "top_handle" | "cuff_test" | "fit_grip"
 //        | "stage_fingers" | "stage_grid" | "stage_grid_fine"
 //        | "stage_baffle" | "stage_cyclone"
+//        | "stage_bars_45" | "stage_bars_32" | "stage_bars_22"  (stack these)
 //        | "head"  (funnel + stage in one; use INSTEAD of funnel + stage)
 //        | "assembly"   (preview only)
 //   cut  = true  -> half-section (preview only)
@@ -152,6 +153,22 @@ module stage_grid(xs = grid_x) {
         for (x = xs, s = [-1, 1]) bar(x, s, 12);
         rotate([0, 0, 90]) for (x = xs, s = [-1, 1]) bar(x, s, 86);
     }
+}
+
+// ---------------------------------------------------------------------
+// GRADUATED BAR STAGES - meant to be stacked, coarse to fine. Each is ONE
+// layer of parallel tent bars: the gap between bars is the same along
+// their whole length, so nothing narrows toward a point. The thread
+// seats every stage at the same angle, so the crossing is built in:
+// each stage's bars are turned (rot) relative to the thread.
+//   stage_bars_45 : 2 bars, 45 mm gap,  0 deg
+//   stage_bars_32 : 3 bars, 32 mm gap, 90 deg
+//   stage_bars_22 : 4 bars, 22 mm gap, 45 deg
+// ---------------------------------------------------------------------
+LBAR = 88;
+module stage_bars(xs, rot = 0) {
+    stage_shell(LBAR);
+    clip(LBAR) rotate([0, 0, rot]) for (x = xs, s = [-1, 1]) bar(x, s, 12);
 }
 
 // =====================================================================
@@ -629,10 +646,14 @@ module stage(name) {
     if (name == "stage_fingers") stage_fingers();
     if (name == "stage_grid")    stage_grid();
     if (name == "stage_grid_fine") stage_grid(grid_x_fine);
+    if (name == "stage_bars_45") stage_bars([-25.5, 25.5], 0);
+    if (name == "stage_bars_32") stage_bars([-38, 0, 38], 90);
+    if (name == "stage_bars_22") stage_bars([-42, -14, 14, 42], 45);
     if (name == "stage_baffle")  stage_baffle();
     if (name == "stage_cyclone") stage_cyclone();
 }
 function stage_len(name) =
+    (name == "stage_bars_45" || name == "stage_bars_32" || name == "stage_bars_22") ? LBAR :
     name == "stage_fingers" ? LA : (name == "stage_grid" || name == "stage_grid_fine") ? LB :
     name == "stage_baffle" ? LC : LD;
 
@@ -646,6 +667,13 @@ module show() {
     else if (part == "handle_loop") ergo_handle("loop");
     else if (part == "handle_saw") ergo_handle("saw");
     else if (part == "handle_hook") ergo_handle("hook");
+    else if (part == "assembly_bars") {
+        color("SteelBlue") funnel();
+        translate([0, 0, LF]) color("Orange") stage("stage_bars_45");
+        translate([0, 0, LF + LBAR]) color("Gold") stage("stage_bars_32");
+        translate([0, 0, LF + 2 * LBAR]) color("Orange") stage("stage_bars_22");
+        translate([0, 0, LF + 3 * LBAR]) { color("SlateGray") base(); color("DimGray") grip_placed(); }
+    }
     else if (part == "assembly_eh") { color("Orange") wand(); color("DimGray") eh_placed(eh_d); }
     else if (part == "fit_eh") intersection() { eh_rail_chunk(); eh_placed(eh_d); }                       // must be EMPTY
     else if (part == "eng_eh") intersection() { eh_rail_chunk(); translate([0, 1, 0]) eh_placed(eh_d); }  // must be NON-empty
