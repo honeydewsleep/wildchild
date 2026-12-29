@@ -11,7 +11,7 @@
 //     at every one.
 //   * a leaf spring under each tablet.  The floor is dished out beneath it and
 //     a thin strip bridges the dish; the tablet rests on the strip and the lid
-//     presses it 0.2 mm into it.  Nothing is loose, so nothing rattles, and
+//     presses it 0.5 mm into it.  Nothing is loose, so nothing rattles, and
 //     the spring adds no height at all — it lives inside the floor.
 //
 // Everything is driven by the tablet size.  Change tab_d / tab_h / the grid
@@ -27,9 +27,12 @@ tab_cols    = 2;        // across the width
 tab_rows    = 4;        // along the length
 tab_gap     =  0.5;     // between neighbouring tablets
 tab_clr     =  0.20;    // tablet <-> post, radial
-tab_preload =  0.60;    // how far the lid presses each tablet into its spring.
+tab_preload =  0.50;    // how far the lid presses each tablet into its spring.
                         // The first version used 0.20, which a sagging bridge
                         // and a slightly thin tablet between them used up.
+                        // 0.50 rather than 0.60 because it puts the parting
+                        // plane at 4.00 — on a layer boundary, like the tic
+                        // tac case's.  The snap tongue's seat depends on it.
 
 /* [Leaf spring] — all multiples of a 0.2 mm layer
    One strip per ROW, running under both tablets from wall to wall, not one per
@@ -77,7 +80,7 @@ include <tictac_case.scad>
 closure      = "snap";          // magnet bosses would land in the pockets
 case_wid     = loz_wid;         // 31.0, or 34.35 with the flush hinge
 case_len     = loz_len;         // 56.0
-half_h       = loz_half_h;      // 3.75 -> 7.5 mm closed
+half_h       = loz_half_h;      // 4.00 -> 8.0 mm closed
 corner_r     = loz_edge;        // corner arcs concentric with the corner tablets
 floor_pin    = loz_floor;       // the pin half is the tray the tablets sit in
 floor_barrel = loz_lid;
@@ -87,20 +90,11 @@ hinge        = loz_hinge;
 flush_d      = loz_fd;
 flush_gap    = loz_fgap;
 lip_hinge_keepout = (loz_hinge == "flush") ? 7.4 : 7.0;
-// The latch.  This tray is only 1.75 deep, so everything about the bead is a
-// little smaller than on the tic tac case; the beam is thicker to make up the
-// force, because here the springs are pushing the lid open all the time.
-lip_h        = 1.38;            // tongue height: as tall as the tray allows
-latch_d      = 0.40;
-latch_t      = 0.90;
-latch_f      = 6.5;
-latch_z0     = 0.20;
-latch_flat   = 0.05;
-latch_air    = 0.70;
-latch_x      = loz_edge + loz_pitch/2;  // centred between the two columns, so
-                                        // the beam bows into the gap between
-                                        // tablets and not into a tablet
-latch_guard  = false;           // the tablets cannot wander behind the beam
+// The snap rim is the tic tac case's, unchanged, except that this tray is
+// only 1.75 deep and the tongue has to be a little shorter to fit in it.
+// The bead on it is the same size and sits at the same height.
+lip_h        = 1.40;
+lip_seat     = 0.35;            // the seat the tic tac case's tongue printed on
 // A longer nick for a longer, slimmer case: 32 % of the length, against the
 // 14.3 mm (29 %) it is on the 50 mm tic tac case.
 scoop_flat   = 0.32*loz_len - 4.24;
@@ -109,6 +103,8 @@ assert(abs(loz_keep - (lip_x + lip_t + lip_clr)) < 0.001,
        "loz_keep must equal lip_x + lip_t + lip_clr");
 assert(loz_hinge != "flush" || abs(flush_rho - loz_rho) < 0.01,
        "loz_rho has drifted from flush_rho");
+assert(abs(loz_half_h/0.2 - round(loz_half_h/0.2)) < 0.001,
+       "parting plane is off the 0.2 mm layer grid: the snap tongue will seat differently");
 assert(loz_post_r >= 1.2, "tab_gap too small: the posts would be too thin to print");
 assert(strip_room >= tab_preload + 0.3, "spring would bottom out on a tall tablet");
 
@@ -197,10 +193,5 @@ if (part == "tabsweep")
 // fit check: must render NON-EMPTY.  The same tablets resting on their springs
 // undeflected must stand proud of the lid by tab_preload, or nothing is being
 // held and they are free to rattle.
-// fit check: must render EMPTY.  As a latch lets go its beam bows into the
-// tray; bowed as far as it ever goes, it must not reach a tablet.
-if (part == "latchbow")
-    intersection() { tablets(tab_preload); fold_shut() latch_bowed(latch_d + 0.10); }
-
 if (part == "tabhold")
     intersection() { fold_shut() tray("barrel"); tablets(0); }

@@ -14,10 +14,10 @@ here as well.
 
 |  | tic tac case | lozenge, barrel hinge | lozenge, flush hinge |
 |---|---|---|---|
-| Body | 50 × 35 × 11 mm | 56 × 31 × 7.9 mm | 56 × 34.7 × 7.9 mm |
-| Width over the hinge | 37.4 | 33.4 | **34.7** — nothing protrudes |
+| Body | 50 × 35 × 11 mm | 56 × 31 × 8.0 mm | 56 × 34.8 × 8.0 mm |
+| Width over the hinge | 37.4 | 33.4 | **34.8** — nothing protrudes |
 | Holds | ~10 cm³ loose | 8 tablets, 12 × 4.7 mm | same |
-| Closure | magnets or sprung latch | sprung latch (no hardware) | same |
+| Closure | magnets or snap rim | snap rim (no hardware) | same |
 | Divot, roll | — | identical | identical |
 
 It comes out 3 mm thinner than the tic tac case, not thicker, because the
@@ -37,23 +37,23 @@ tray.
 **A leaf spring under each row, inside the floor.** The floor beneath each
 tablet is dished out, the two dishes of a row are joined by a slot, and one
 thin strip bridges the lot from wall to wall. Each tablet sits on a small
-raised button on that strip. The lid closes 0.6 mm short of where the tablets
+raised button on that strip. The lid closes 0.5 mm short of where the tablets
 would rest, so it presses every one into the spring. Held between spring and
 lid, a tablet has no free travel in any direction — friction from the same
 force stops it sliding sideways — so there is nothing to rattle.
 
 The spring still costs almost nothing in height, because it replaces part of
 the floor rather than sitting under the tablet. That floor is 2.2 mm — 0.8 of
-skin, 1.0 of air, 0.4 of spring — and the case is 7.9 mm thick.
+skin, 1.0 of air, 0.4 of spring — and the case is 8.0 mm thick.
 
 | | |
 |---|---|
 | Spring | 24.5 mm span × 3.0 wide × 0.4 thick, fixed both ends, two tablets on it |
-| Working deflection | 0.6 mm (the preload) |
-| Force per tablet | ≈ 0.6 N from bending, nearer 1 N once the strip is also in tension |
-| Strain at 0.6 mm | 1.2 % |
+| Working deflection | 0.5 mm (the preload) |
+| Force per tablet | ≈ 0.5 N from bending, more once the strip is also in tension |
+| Strain at 0.5 mm | 1.0 % |
 | Hard stop | 1.0 mm — the dish floor |
-| Load on the latches | ≈ 5–8 N in total, a fifth to a third of the 24 N they hold |
+| Load on the snap rim | ≈ 4–7 N in total, pushing the lid open the whole time it is shut |
 
 All of those thicknesses are whole 0.2 mm layers on purpose.
 
@@ -98,8 +98,8 @@ What it costs:
 
 - **Width.** The lid's fingers sweep a 4.2 mm circle through the tray as they
   turn, so the tablets stand 3.7 mm further off the spine. The body is
-  34.7 mm against 31.0 — but the barrel version is 33.4 over its hinge, so
-  the real difference in the pocket is 1.3 mm.
+  34.8 mm against 31.0 — but the barrel version is 33.4 over its hinge, so
+  the real difference in the pocket is 1.4 mm.
 - **How the lid is attached.** Each lid finger joins the lid through the lid's
   own 1.4 mm skin over 10 mm of length. That is plenty for opening and
   closing; it is not the place to lever the case open past flat.
@@ -119,18 +119,17 @@ Print **as exported** — open flat, both cavities up. No supports.
 
 - 0.2 mm layers. The spring is exactly two layers, so other layer heights
   change its stiffness: at 0.16 it comes out 0.32 or 0.48.
-- The four spring strips are **bridges**, 24.5 mm long, and the two latch
-  beams are bridges of 18 mm. They are the parts of this print that
-  depend on bridging quality. A slightly saggy underside is fine — there is a
-  millimetre below the springs — but if your printer strings bridges badly,
-  slow the bridge speed and turn the fan up. After printing, press each latch
-  beam sideways with a fingernail: it should move and spring back.
-- **Print the latch test piece first:** `part="latch_test"`, one end of the
-  case, about ten minutes. See the tic tac notes for how to read it.
+- The four spring strips are **bridges**, 24.5 mm long. They are the part of
+  this print that depends on bridging quality. A slightly saggy underside is
+  fine — there is a millimetre below them — but if your printer strings
+  bridges badly, slow the bridge speed and turn the fan up.
+- The snap tongue's first layer is mostly over air and will look rough
+  underneath. That is meant, and it is why the layer height matters: see
+  [the tic tac notes](TICTAC_CASE.md#how-the-snap-one-works). No supports.
 - **PETG is the better material here.** PLA creeps under a load it holds for
   weeks, so the springs will gradually relax toward wherever the tablets hold
-  them. They still take up the slack; they just press less. The same goes for
-  the latches, which carry the springs' push the whole time the case is shut.
+  them. They still take up the slack; they just press less. The snap rim
+  carries the springs' push the whole time the case is shut.
 - Work the hinge loose with a fingernail before the first full close.
 
 ## Fitting it to a different tablet
@@ -144,61 +143,48 @@ the case redraws itself around them:
 | `tab_cols`, `tab_rows` | the grid (2 × 4) |
 | `tab_gap` | space between neighbours (0.5) — also sets how fat the posts are |
 | `tab_clr` | tablet-to-post clearance (0.20) |
-| `tab_preload` | how far the lid presses each tablet into its spring (0.60) |
+| `tab_preload` | how far the lid presses each tablet into its spring (0.50). It also sets the case height, and the file insists the parting plane stays on the 0.2 mm layer grid |
 | `strip_w`, `strip_t` | spring width and thickness. Width is the safe one to change: force goes up with it, strain does not |
-| `latch_f` | side force of each latch beam, N (6.5). Sets how hard it is to open and changes nothing else |
-| `latch_d` | how far the latches engage (0.40) |
+| `lip_seat` | width of the ledge the snap tongue lands on (0.35, to match the tic tac case) |
 | `scoop_flat` | length of the thumb nick's flat. The nick is 32 % of the case length here, 17.9 mm |
 | `loz_hinge` | `"barrel"` or `"flush"` |
 
-If a tablet still ticks, widen `strip_w` first. If the lid is hard to shut
-with all eight in, narrow it. `tab_preload` can go up to about 0.7 before the
-springs are overstrained, and the latches have to hold whatever the springs
-push with, so strengthen the two together: +1 mm of `strip_w` wants about
-+1 N of `latch_f`.
+If a tablet still ticks, widen `strip_w` first. If the lid will not stay shut
+with all eight in, narrow it: the snap rim has to hold whatever the springs
+push with.
 
 ## Opening it, and keeping it shut
 
 The thumb nick is 17.9 mm long here against 14.3 mm on the tic tac case — the
-same share of the length, a little more. The latches are at the two ends,
-halfway between the hinge and the nick, so the thumb has two-to-one leverage
-over them, and the springs are pushing the lid the same way.
+same share of the length, a little more.
 
-| | |
-|---|---|
-| Beam | 18 long × 0.9 thick × 2.7 tall, fixed at both ends |
-| Catch depth | 0.40 mm |
-| Side force to bow one beam that far | 6.5 N |
-| Pull to pop one latch | ≈ 12 N, so 24 N for the pair |
-| Less what the springs already supply | ≈ 5–8 N |
-| At the thumb | **≈ 8–10 N** |
-| Peak strain in the beam | 1.3 % |
-
-Both earlier versions of this latch were printed. The first could not be
-opened without a tool; the second would not stay shut, and on this case that
-is worse than on the tic tac one because the springs are trying to open it the
-whole time. Its catch was 0.25 mm deep on a lip one layer tall; a printer
-rounds most of that away, and what is left would hold less than the springs
-push.
-This one is 0.40 mm deep on 45° faces, on a beam half as long again — it runs
-2.75 mm into the corner at each end, because the straight part of this case's
-end is only 12.5 mm. The catch is a little shallower than the tic tac case's
-0.45 because the tray is only 1.75 mm deep; the beam is thicker to make up the
-force. The full story is in the
+The snap rim is the tic tac case's: same tongue, same bead, same clearance,
+with nothing under the tongue. Why that matters, and the three versions that
+got it wrong, are in the
 [tic tac notes](TICTAC_CASE.md#how-the-snap-one-works).
 
-Each beam is centred on the gap between the two columns of tablets, so it bows
-into that gap and not into a tablet.
+**The tic tac case is a restoration; this one is a port.** That exact rim has
+been printed on the tic tac case and snapped correctly. It has never been
+printed on this case without the footing that ruined it. Three things differ
+here and any of them could move the feel:
+
+- The short ends are 12.5 mm straight, not 17, so the bead across each is
+  10.5 mm long, not 15.
+- The tongue is 1.4 mm tall, not 1.6, because the tray is shallower.
+- The springs push the lid open with 4–7 N all the time. The tic tac case has
+  nothing pushing on its lid.
+
+The rim is drawn so that the tongue's first layer lands on the same 0.35 mm
+of ledge as the tic tac case's does (`lip_seat`), which is the thing I believe
+the snap depends on most. Print the tic tac case first: if that one is right
+again, the explanation holds and this one is worth printing.
 
 ## Checks
 
 `./render.sh check` runs these alongside the others:
 
-- `collide`, `shut`, `latchroom` — **empty**; `engage`, `snapfit`,
-  `latchhold` — **non-empty**. The same six hinge and latch checks as the tic
-  tac case.
-- `latchbow` — **empty**. Each latch beam, bowed the way it is at the moment
-  it lets go, must not reach a tablet.
+- `collide`, `shut` — **empty**; `engage`, `snapfit` — **non-empty**. The
+  same four hinge and rim checks as the tic tac case.
 - `tabclear` — **empty**. With the lid shut and every tablet pressed
   `tab_preload` into its spring, a tablet may touch nothing else: not a post,
   not the wall, not the snap tongue. Run with `loz_strips=false`.
@@ -208,27 +194,26 @@ into that gap and not into a tablet.
   be outside the circle the lid's fingers turn in.
 
 `tools/print_check.py <stl>` slices the model and reports what each layer is
-standing on. The flush case should list ten bridges — four springs, two latch
-beams, the pin crossing each lid finger and the bore roof over it — and no
-problems at all. The barrel case lists eight bridges plus the round underside
-of its hinge barrel.
+standing on. The flush case should list eight bridges — four springs, the pin
+crossing each lid finger and the bore roof over it — and one "problem": the
+snap tongue's first layer, 35 % supported, which is meant. The barrel case
+adds the round underside of its hinge barrel.
 
-`tools/fold_check.py stl/lozenge_case_flush.stl 3.95` walks the lid through
+`tools/fold_check.py stl/lozenge_case_flush.stl 4.0` walks the lid through
 its swing: 0.199 mm at every station.
 
 ## Not verified
 
-Two versions of this case have been printed. The first could not be opened and
-its springs did not hold; the second would not stay shut. Each passed every
-geometry check it had, and each failed on something a geometry check cannot
-see — first a force, then how much of a 0.25 mm feature survives a 0.4 mm
-nozzle. This version has not been printed. Its forces are calculated from real
-beams and its catch is sized to be well clear of what a printer rounds off,
-but both of those are still reasoning, not a result — the latch test piece is
-there so that finding out costs ten minutes rather than a whole case.
+Three versions of this case have been printed and none closed properly: the
+first could not be opened, the next two would not stay shut. This one has not
+been printed. Its snap rim is copied from the one version of the tic tac case
+that worked, and whether it carries over to this case is a prediction — see
+above.
 
-The flush hinge adds a third. It has more print-in-place surface than the
-barrel hinge — four 0.3 mm gaps between fingers, each the full 7.9 mm tall —
+The springs at 0.5 mm of preload have not been printed either.
+
+The flush hinge adds another unknown. It has more print-in-place surface than the
+barrel hinge — four 0.3 mm gaps between fingers, each the full 8.0 mm tall —
 and whether those come off the bed free or fused is down to the printer. If
 they fuse, raise `flush_yg` to 0.4; if the lid feels loose side to side, drop
 it to 0.25.

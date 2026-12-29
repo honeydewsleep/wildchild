@@ -79,95 +79,65 @@ outside — 50 × 35 × 11 mm either way.
 |---|---|---|
 | STL | `tictac_case.stl` | `tictac_case_snap.stl` |
 | Hardware | 4 × Ø6 × 3 mm discs | **none** |
-| Holds by | magnets meeting at the rim | two sprung latches, one at each end |
+| Holds by | magnets meeting at the rim | a snap bead on an interlocking rim |
 | Material | 7.7 cm³ | 7.5 cm³ |
 
 ![snap](preview/tictac_snap.png)
 
 ### How the snap one works
 
-Two latches, one in the middle of each short end. At each, an 18 mm stretch of
-the lid's rim is cut free of the wall beneath it, so it is held only at its
-two ends: a small beam, printed as a bridge. A wedge-shaped bead at its middle
-hooks under a lip in the base wall. To open or close, the beam bows 0.45 mm out
-of the way.
+The rims step into each other instead of butting. The inner part of the lid's
+rim — the tongue, 1.0 mm wide and 1.6 tall — stands proud and drops into a
+recess in the base. On the tongue's outer face is a bead 0.45 mm proud, on the
+straight runs only: 15 mm across each short end and 7 mm by each front corner.
+It snaps into a groove in the recess. With 0.15 mm of clearance the net catch
+is 0.30 mm.
 
-![section through a latch](preview/latch_section.png)
-![the beam and its bead](preview/latch_detail.png)
+**The tongue is the spring, and it works because it is barely attached.** It
+is 1.0 mm wide, but only 0.15 of that is over the wall; the rim chamfer falls
+away under the rest. Sliced at 0.2 mm, its first layer lands on about a third
+of its width and the other two thirds are printed over air. That narrow seat
+is what lets the tongue lean and bow out of the bead's way, and where the
+beads push hardest it peels off its seat altogether and becomes a small beam
+held at the corners. That is the snap.
 
-That beam is a real spring, so the force to open is a number that follows from
-its dimensions:
+This is the geometry of the first snap version, restored exactly. Slice for
+slice it matches that version's file everywhere except the hinge side, where
+`spine_rib` (below) is kept.
 
-| | |
-|---|---|
-| Beam | 18 long × 0.8 thick × 2.9 tall, fixed at both ends |
-| Catch depth | 0.45 mm |
-| Side force to bow one beam that far | 5.5 N |
-| Pull to pop one latch (45° ramp) | ≈ 10 N |
-| At the thumb | **≈ 8–12 N**, about what the magnet version takes |
-| Peak strain in the beam | 1.3 %, and only while it is passing |
+**How it was lost, and why it is back.** Four versions were printed:
 
-The latches sit halfway between the hinge and the thumb nick, so the thumb has
-two-to-one leverage over them: it supplies about half their combined pull.
+1. *The original.* Snapped shut with the right force. It also looked broken: a
+   stretch of tongue came away from the rim the first time it was closed.
+2. *The "fix".* A layer-by-layer check showed the tongue's first layer 65 %
+   unsupported, so I filled in the wall underneath it. That turned the tongue
+   from a flexing strip into a rigid stub 1.6 mm tall, and the case could
+   barely be opened. I blamed the bead and never suspected the fix.
+3. *Sprung latch beams, 0.20 mm catch.* Would not stay shut.
+4. *Sprung latch beams, 0.45 mm catch.* Still would not latch.
 
-The rim still interlocks all the way round — the lid's rim has a tongue that
-drops into a recess in the base — but that is alignment only, with 0.25 mm of
-clearance, and holds nothing.
+The stretch of tongue that came away in version 1 was not the fault. It was
+the mechanism, forming itself. So nothing is under the tongue now, and there
+is an assert-style warning at the top of the snap section of the file saying
+so.
 
-**This is the third attempt, and both earlier ones were printed.**
+I have not confirmed this on a print. It rests on one fact — the only version
+that worked is the one without the footing — and on the geometry matching.
 
-1. *A bead on the tongue, no spring.* Could barely be opened. It counted on the
-   case wall bowing outward to let the bead past, worked out as a long beam.
-   The wall is joined to the floor a millimetre or three below the bead, so
-   what actually has to bend is a stub that short: two rigid parts being forced
-   past each other.
-2. *Sprung beams, but a 0.20 mm catch.* Would not stay shut. The spring was
-   right and the catch was not: it engaged by 0.20 mm, and the lip it caught on
-   was one or two layers tall. A nozzle rounds every edge by about that much
-   and a slicer has two layers to draw the whole thing with, so most of the
-   catch was probably not there on the print. (That is the explanation that
-   fits; I have not measured a printed one.) The beam was also only 14 mm long, which
-   is why the catch was that shallow — a deeper one would have overstrained it.
+**What to expect.** The tongue will come off its seat in places, most likely
+across the two short ends, the first few times the case is closed. It stays
+attached round the corners, where there is no bead pushing on it. If a length
+of tongue ever comes away completely, that is a real failure and worth telling
+me about.
 
-What changed for this one:
+### One print defect, fixed
 
-- The catch is 0.45 mm deep, and both faces of it are 45° ramps several layers
-  tall, backed by solid wall. Nothing about it is a feather edge.
-- The beam is 18 mm, running a little into the corners at each end. Strain
-  goes with catch depth over length squared, so the extra length is what pays
-  for the deeper catch.
-- Where the bead catches, the base wall is padded out to 0.10 mm from the
-  beam. Before, the catch depth depended on the 0.25 mm loose fit of the
-  tongue, and lost whatever the print added to it.
-
-**Wear.** The holding faces are ramps riding on a spring, so they give rather
-than grind. What changes with use is the beam relaxing slightly; a deeper catch
-has more to lose before that matters.
-
-**Tuning.** `latch_f` is the side force of each beam, in newtons. It changes
-only how tall the beam is — not the catch depth and not the strain — so it can
-be moved freely: 4 for a lighter close, 7 for a firmer one.
-
-To stop loose contents jamming a latch, a low rib in the base stands just
-behind each beam.
-
-### Two print defects, fixed
-
-The first snap build printed badly in two places, both found by slicing the
-model layer by layer (`tools/print_check.py`) rather than by any of the fit
-checks, none of which ask whether a feature has anything under it:
-
-- **The tongue was standing on air.** It is 1.0 mm wide; 0.55 of that was over
-  the wall and the rim chamfer took most of the rest, so its first layer was
-  65 % unsupported and it tore away the first time the case was shut. The
-  wall is now carried in underneath it, full height, wherever there is a
-  tongue (`lip_footing`).
-- **A 0.3 mm sliver ran along the hinge side of the opening.** The reliefs cut
-  for the barrel and knuckles come within 0.3 mm of the cavity, leaving a
-  20 mm strip of wall thinner than one extrusion line — which a slicer lays
-  down as a loose strand across the mouth of the box. `spine_rib` adds 0.6 mm
-  behind the hinge so that skin is 0.9. This one was in the magnet version
-  too.
+**A 0.3 mm sliver ran along the hinge side of the opening.** The reliefs cut
+for the barrel and knuckles come within 0.3 mm of the cavity, leaving a 20 mm
+strip of wall thinner than one extrusion line — which a slicer lays down as a
+loose strand across the mouth of the box. `spine_rib` adds 0.6 mm behind the
+hinge so that skin is 0.9. This is on the far side of the case from the snap
+rim and does not touch it. It was in the magnet version too.
 
 ## Printing
 
@@ -184,14 +154,12 @@ supports.
   each other. A drop of CA once you're sure; they sit 0.2 mm below the rim so
   the shells still meet face to face.
 - **`tictac_case_snap.stl` — nothing to add**, it is done when it comes off
-  the bed. The two latch beams are bridges, 18 mm long, with 0.8 mm of air
-  under them. After printing, press each one sideways with a fingernail: it
-  should move and spring back. If it does not, the bridge has sagged onto the
-  floor of its slot and the latch will not work — more fan, slower bridges.
-- **Print the test piece first.** `part="latch_test"` is one end of the case
-  on its own — both halves, one latch, about ten minutes. Press them together
-  and pull them apart; it should click in and take a firm pull, about a
-  kilogram, to come apart. Too stiff or too easy: change `latch_f` (5.5).
+  the bed. **Print it at 0.2 mm layers with a 0.2 mm first layer.** The snap
+  depends on how the tongue's first layer lands on the rim, and that depends
+  on where the rim (5.5 mm up) falls on the layer grid. Other layer heights
+  will print, but may snap harder or softer.
+- The tongue's first layer is mostly over air and will look rough underneath.
+  That is expected. Do not add supports there.
 - Work the hinge loose with a fingernail before the first full close.
 
 ## Parameters
@@ -209,9 +177,12 @@ touching:
 | `scoop` | set `false` to drop the thumb divot |
 | `closure` | `"magnet"` or `"snap"` |
 | `hinge` | `"barrel"` (the original's) or `"flush"` (hidden in the spine). The flush hinge is built and checked on the [lozenge case](LOZENGE_CASE.md) only — not yet on this one |
-| `latch_f` | side force of each latch beam, N (5.5). **The one to tune**: it sets how hard the case is to open and changes nothing else |
-| `latch_d` | how far the latch bead engages (0.45). Deeper needs a longer beam; the file refuses a combination that overstrains it |
-| `latch_E` | stiffness of the plastic, MPa (3000, PLA). Set 2000 for PETG and the beam is made taller to give the same force |
+| `bead_d` | how far the snap bead stands proud (0.45). Net catch is this less `lip_clr` |
+| `lip_clr` | clearance between tongue and recess (0.15) |
+| `lip_seat` | 0 here. A fork whose rim falls elsewhere on the layer grid can set the width of ledge the tongue lands on; 0.35 is what this case gets at 0.2 mm layers |
+
+The snap numbers are the ones from the version that worked. Change one at a
+time and print between.
 
 Raising `half_h` to 6.0 gives a 12 mm case with a deeper box; the exterior roll
 does not rescale automatically, so nudge `edge_r`/`edge_tan` by the same ratio
@@ -252,23 +223,17 @@ original station for station: 0.199 mm through the barrel, and a 0.044 mm
 pinch where the two rim corners pass each other at ~170°, which is inherent to
 the 0.50 mm gap between the halves and is present on the original too.
 
-With `closure="snap"` the same three run again, plus three that test the
-latch:
+With `closure="snap"` the same three run again, plus one:
 
 - `part="snapfit"` — **non-empty**: intersects the closed case against a base
-  built *without* its latch grooves, so what survives is exactly the material
-  the beads have to ride over. Measured, it is 0.45 mm deep.
-- `part="latchhold"` — **non-empty**: lifts the lid 0.25 mm with the beams left
-  where they are. The beads must already be biting into the base, i.e. the
-  case cannot open unless the beams move.
-- `part="latchroom"` — **empty**: each latch beam, pushed inward far enough for
-  its bead to clear, must hit nothing. If this is not empty the latch cannot
-  release however hard it is pulled.
+  built *without* its bead groove, so what survives is exactly the material
+  the bead has to ride over.
 
-What no check here can tell you is the force, or how much of a small feature
-survives the nozzle — which is what the second version got wrong while passing
-every check it had. The force is calculated from the beam and the printer has
-the last word; hence the test piece.
+`tools/print_check.py stl/tictac_case_snap.stl` will report the tongue's first
+layer as an overhang, 35 % supported, and its tip as thin. Both are meant.
+Every attempt to make that report clean has made the case worse.
 
-Other parts for inspection: `left`, `right`, `closed`, `section`, `latch`
-(the rim band on its own).
+What no check here can tell you is how it feels. Three versions passed every
+check they had and failed in the hand.
+
+Other parts for inspection: `left`, `right`, `closed`, `section`.
