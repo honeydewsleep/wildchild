@@ -12,6 +12,9 @@ and it is shorter and much flatter.
 ![flat](preview/tictac_flat.png)
 ![closed](preview/tictac_closed.png)
 
+> There is also a **[gasketed version](SEALED_CASE.md)** of both closures, for
+> keeping a smell in.
+
 ## What changed
 
 | | original | this |

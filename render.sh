@@ -55,6 +55,8 @@ if [[ "$mode" == "stl" || "$mode" == "all" ]]; then
     # pocket clamshell case (standalone — see TICTAC_CASE.md)
     stl tictac_case          tictac_case.scad part case
     stl tictac_case_snap     tictac_case.scad closure snap    # no hardware
+    stl tictac_sealed        tictac_sealed.scad closure magnet  # gasketed (see SEALED_CASE.md)
+    stl tictac_sealed_snap   tictac_sealed.scad closure snap
     stl lozenge_case         lozenge_case.scad part case      # 8 x 12 mm tablets
     stl lozenge_case_flush   lozenge_case.scad loz_hinge flush  # hinge hidden in the spine
 fi
@@ -96,6 +98,21 @@ if [[ "$mode" == "check" || "$mode" == "all" ]]; then
     echo "== fit check: tictac SNAP bead has something to snap over (must be NON-empty)"
     openscad -o /tmp/fit_tts_snapfit.stl -D 'closure="snap"' -D 'part="snapfit"' \
         scad/tictac_case.scad 2>&1 | grep -iE 'empty|warning|error' || true
+    for c in magnet snap; do
+        for m in collide shut sealopen sealfloor sealouter sealinner sealrib; do
+            echo "== fit check: sealed tictac ($c) $m (must be EMPTY)"
+            openscad -o "/tmp/fit_seal_${c}_$m.stl" -D "closure=\"$c\"" -D "part=\"$m\"" \
+                scad/tictac_sealed.scad 2>&1 | grep -iE 'empty|warning|error' || true
+        done
+        for m in engage sealfit; do
+            echo "== fit check: sealed tictac ($c) $m (must be NON-empty)"
+            openscad -o "/tmp/fit_seal_${c}_$m.stl" -D "closure=\"$c\"" -D "part=\"$m\"" \
+                scad/tictac_sealed.scad 2>&1 | grep -iE 'empty|warning|error' || true
+        done
+    done
+    echo "== fit check: sealed tictac (snap) snapfit (must be NON-empty)"
+    openscad -o /tmp/fit_seal_snap_snapfit.stl -D 'closure="snap"' -D 'part="snapfit"' \
+        scad/tictac_sealed.scad 2>&1 | grep -iE 'empty|warning|error' || true
     for m in collide shut; do
         echo "== fit check: lozenge $m (must be EMPTY)"
         openscad -o "/tmp/fit_loz_$m.stl" -D "part=\"$m\"" scad/lozenge_case.scad 2>&1 \

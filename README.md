@@ -3,7 +3,8 @@
 > Also in this repo, unrelated to the lamp: **[a pocket clamshell case for tic
 > tacs](TICTAC_CASE.md)** (`scad/tictac_case.scad`) — the print-in-place hinge
 > and magnet snap of an existing 6 mm-magnet case, hollowed out and shrunk to
-> 50 × 35 × 11 mm — and **[a lozenge case](LOZENGE_CASE.md)** forked from it
+> 50 × 35 × 11 mm, with **[a gasketed, odor-sealing version](SEALED_CASE.md)**
+> (`scad/tictac_sealed.scad`) — and **[a lozenge case](LOZENGE_CASE.md)** forked from it
 > (`scad/lozenge_case.scad`): 8 tablets, each on its own printed spring so
 > nothing rattles, 56 × 31 × 8.0 mm, with an optional hinge hidden flush
 > inside the spine.
