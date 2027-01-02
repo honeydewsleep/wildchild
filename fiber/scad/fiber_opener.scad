@@ -165,6 +165,18 @@ module stage_grid(xs = grid_x) {
 //   stage_bars_32 : 3 bars, 32 mm gap, 90 deg
 //   stage_bars_22 : 4 bars, 22 mm gap, 45 deg
 // ---------------------------------------------------------------------
+// STAGE_BASKET_WIDE - free-tipped fingers leaning in (as in head_basket),
+// but far more open: 12 fingers instead of 24 and a 45 mm centre opening
+// instead of 22. A plain stage (no mouth, no slots) so it can be compared
+// like-for-like with the bar stages between the same funnel and base.
+LBW = 64;  bw_orifice = 45;
+module stage_basket_wide() {
+    stage_shell(LBW);
+    clip(LBW) for (i = [0:5]) {
+        fin(i * 60,      12, bw_orifice / 2 + 2.2);
+        fin(i * 60 + 30, 12, 42, root = 15);
+    }
+}
 LBAR = 88;
 module stage_bars(xs, rot = 0) {
     stage_shell(LBAR);
@@ -646,6 +658,7 @@ module stage(name) {
     if (name == "stage_fingers") stage_fingers();
     if (name == "stage_grid")    stage_grid();
     if (name == "stage_grid_fine") stage_grid(grid_x_fine);
+    if (name == "stage_basket_wide") stage_basket_wide();
     if (name == "stage_bars_45") stage_bars([-25.5, 25.5], 0);
     if (name == "stage_bars_32") stage_bars([-38, 0, 38], 90);
     if (name == "stage_bars_22") stage_bars([-42, -14, 14, 42], 45);
@@ -653,6 +666,7 @@ module stage(name) {
     if (name == "stage_cyclone") stage_cyclone();
 }
 function stage_len(name) =
+    name == "stage_basket_wide" ? LBW :
     (name == "stage_bars_45" || name == "stage_bars_32" || name == "stage_bars_22") ? LBAR :
     name == "stage_fingers" ? LA : (name == "stage_grid" || name == "stage_grid_fine") ? LB :
     name == "stage_baffle" ? LC : LD;
